@@ -38,6 +38,8 @@
       price: g.price,
       priceIos: g.price,
       testerCount: g.testCount || 0,
+      posterCount: g.posterCount || D.posterCountDefault || 128456,
+      shareCopies: g.shareCopies || D.shareCopies || [],
       questionCount: g.questionCount,
       minutes: g.minutes,
       intro: g.intro,
@@ -717,8 +719,9 @@
       '<div class="rb-feedback-count" id="rb-feedback-count">0/500</div></div>' +
       '<div class="rb-feedback-btn" id="rb-feedback-btn">提交反馈</div></div></div>' +
 
-      /* 底部：橙色 CTA + 双药丸 */
+      /* 底部：晒圈海报固定入口 + 橙色 CTA + 双药丸 */
       '<div class="rb-bottom">' +
+      '<button type="button" class="rb-poster-entry" id="rb-poster-entry"><span class="rb-poster-entry-icon">📸</span>生成我的专属觉醒海报' + dot("rb-poster-entry") + '</button>' +
       '<button type="button" class="rb-cta" id="rb-cta"><span class="rb-cta-text">预约导师1v1解读</span></button>' +
       '<div class="rb-bottom-row">' +
       '<button type="button" class="rb-btn rb-btn--history" id="rb-history">查看历史测试记录</button>' +
@@ -787,6 +790,7 @@
     document.getElementById("rb-qr-close").addEventListener("click", function () { qrMask.classList.remove("is-open"); });
     qrMask.addEventListener("click", function (e) { if (e.target === qrMask) qrMask.classList.remove("is-open"); });
     document.getElementById("rb-share").addEventListener("click", function () { openPoster("result", g, record); });
+    document.getElementById("rb-poster-entry").addEventListener("click", function () { openPoster("result", g, record); });
 
     E.mountNotes("result");
   }
@@ -869,7 +873,7 @@
     paintClass();
     document.getElementById("stars").addEventListener("click", function (e) {
       var b = e.target.closest("[data-star]");
-      if (!b) return;
+      if (!b || existingFeedback) return;
       starNum = Number(b.getAttribute("data-star"));
       document.querySelectorAll("#stars [data-star]").forEach(function (x, i) { x.classList.toggle("is-on", i < starNum); });
       document.getElementById("star-score").textContent = starNum + "分";
@@ -880,6 +884,8 @@
       if (!starNum) return E.toast("请先评分");
       E.addFeedback({ id: E.uid("fb"), recordId: record.id, goodsId: g.goodsId, score: starNum, tags: [], content: document.getElementById("feedback-text").value.trim(), createTime: nowStr() });
       E.toast("提交成功");
+      existingFeedback = true;
+      document.getElementById("feedback-text").disabled = true;
       this.textContent = "已提交反馈";
       this.style.background = "#dde3e9";
     });
@@ -1019,11 +1025,58 @@
     return dims.map(function (d) { return Math.round(d.value / 100 * maxPer); });
   }
 
-  /* 海报二维码的扫码落地地址：带商品与推荐人，真实环境由 createShare 生成同结构链接 */
+  /* 海报二维码：当前用户专属 UID 带参链接（ref / uid 同一用户）。
+     真实环境由 createShare 生成同结构链接，原型用本地 qrcode-generator 生成可扫真码。 */
+  function posterRef() {
+    var u = E.user();
+    return String((u && (u.serialNo || u.id)) || "S6MULM1");
+  }
+
   function posterScanUrl(g) {
-    var ref = (E.referral() && E.referral().ref) || (E.user() && E.user().serialNo) || "";
+    var ref = posterRef();
     return "entry.html?goodsId=" + encodeURIComponent(g.goodsId) +
-      (ref ? "&ref=" + encodeURIComponent(ref) : "") + "&from=poster";
+      "&ref=" + encodeURIComponent(ref) +
+      "&uid=" + encodeURIComponent(ref) + "&from=poster";
+  }
+
+  function posterScanAbsUrl(g) {
+    try { return new URL(posterScanUrl(g), location.href).href; }
+    catch (e) { return posterScanUrl(g); }
+  }
+
+  function qrImageSrc(g) {
+    try {
+      if (typeof window.qrcode === "function") {
+        var qr = window.qrcode(0, "M");
+        qr.addData(posterScanAbsUrl(g));
+        qr.make();
+        return qr.createDataURL(8, 2);
+      }
+    } catch (e) {}
+    return "../assets/covers/v3/qr.svg";
+  }
+
+  function posterCount(g) {
+    return Number((g && g.posterCount) || 128456).toLocaleString("en-US");
+  }
+
+  function medalSvg() {
+    return '<svg class="v2p-medal" viewBox="0 0 40 40" aria-hidden="true">' +
+      '<defs><radialGradient id="v2pGold" cx="35%" cy="28%" r="80%">' +
+      '<stop offset="0%" stop-color="#FFF7CF"/><stop offset="55%" stop-color="#F4C95D"/><stop offset="100%" stop-color="#C9962E"/>' +
+      '</radialGradient></defs>' +
+      '<path d="M12 0l8 14-8 6-8-6z" fill="#C9962E"/><path d="M28 0l-8 14 8 6 8-6z" fill="#E0B248"/>' +
+      '<circle cx="20" cy="25" r="11" fill="url(#v2pGold)" stroke="#B98520" stroke-width="1.4"/>' +
+      '<path d="M20 18l2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" fill="#7A4E0A"/></svg>';
+  }
+
+  function loadImage(src) {
+    return new Promise(function (resolve) {
+      var im = new Image();
+      im.onload = function () { resolve(im); };
+      im.onerror = function () { resolve(null); };
+      im.src = src;
+    });
   }
 
   function openPoster(kind, g, record) {
@@ -1051,31 +1104,85 @@
     document.body.appendChild(mask);
     document.getElementById("poster-close").addEventListener("click", function () { mask.remove(); });
     mask.addEventListener("click", function (e) { if (e.target === mask) mask.remove(); });
-    document.getElementById("poster-save").addEventListener("click", function () { downloadPoster(kind, g, record); });
+    document.getElementById("poster-save").addEventListener("click", function () {
+      Promise.resolve(downloadPoster(kind, g, record)).then(function () {
+        if (useV2) openCopyPanel(g);
+      });
+    });
   }
 
-  /* v2.1.0 海报：深绿金 9:16，勋章 + 觉醒金句 + 从众背书 + 溯源码 */
+  /* v2.4 海报：规格书五大视觉元素
+     1 个人形象区：微信头像（圆形）+ 昵称 + 打卡第 X 天 · 觉醒推荐人
+     2 荣誉勋章区：金色勋章图标 + 档位称号
+     3 黄金金句区：档位觉醒金句
+     4 从众背书区：已有 128,456 位父母完成测评，依托 6Q 20年专业沉淀
+     5 溯源入口区：右下角 UID 带参二维码 +「长按解锁你的亲子觉醒指数」
+     另保留设计稿的五维雷达与超越百分比，便于晒成绩。 */
   function v2PosterHtml(g, record) {
     var band = posterBand(g, record);
     var user = E.user();
     var dims = record ? record.dims : g.dims;
     var maxPer = record ? Math.round(record.total / Math.max(1, dims.length)) || 12 : 12;
     var values = posterRawValues(dims, record);
-    return '<div class="src-poster-card"><div class="src-poster-img v2" id="src-poster-img">' +
-      '<div class="v2p">' +
-      '<div class="v2p-avatar">' + esc(String(user.avatar || user.name || "6").slice(0, 1)) + '</div>' +
-      '<div class="v2p-name">' + esc(user.name || "6Q 家长") + '·完成了他的育儿觉醒体验</div>' +
-      (band ? '<div class="v2p-badge">' + esc(band.badge) + '</div>' +
-        '<div class="v2p-quote">' + esc(band.quote) + '</div>' : '<div class="v2p-badge">' + esc(g.title) + '</div>') +
+    var days = Number(user.checkinDays || 21);
+    var avatar = user.avatarUrl || "../assets/source/image/defaultAvatar.png";
+    return '<div class="src-poster-card v2card">' +
+      '<div class="src-poster-img v2" id="src-poster-img"><div class="v2p">' +
+      '<div class="v2p-avatar"><img src="' + esc(avatar) + '" alt="用户头像" /></div>' +
+      '<div class="v2p-name">' + esc(user.name || "6Q 家长") + '</div>' +
+      '<div class="v2p-referrer">打卡第 ' + days + ' 天 · 觉醒推荐人</div>' +
+      (band
+        ? '<div class="v2p-medal-row">' + medalSvg() + '<div class="v2p-badge">' + esc(band.badge) + '</div></div>' +
+          '<div class="v2p-quote">' + esc(band.quote) + '</div>'
+        : '<div class="v2p-medal-row"><div class="v2p-badge">' + esc(g.title) + '</div></div>') +
       '<div class="v2p-radar">' + radarBlock(dims, values, maxPer) + '</div>' +
       (band ? '<div class="v2p-percent">' + esc(band.percentile) + '</div>' : "") +
-      '<div class="v2p-credit">已有 ' + (g.testerCount || 0).toLocaleString("en-US") + ' 位父母完成测评，依托 6Q 20 年专业沉淀</div>' +
-      '<div class="v2p-foot"><img class="v2p-qr" src="../assets/covers/v3/qr.svg" alt="二维码" />' +
-      '<div class="v2p-foot-text">长按解锁你的亲子觉醒指数<br/><span style="opacity:.75">测评结果仅供参考，不作为诊断依据</span></div></div>' +
-      '<div class="v2p-save" id="poster-save">保存至相册</div>' +
-      "</div></div>" +
+      '<div class="v2p-credit">🔥 已有 ' + posterCount(g) + ' 位父母完成测评，依托 6Q 20年专业沉淀</div>' +
+      '<div class="v2p-foot"><div class="v2p-foot-text">长按解锁你的亲子觉醒指数<br/><span>UID ' + esc(posterRef()) + ' · 测评结果仅供参考</span></div>' +
+      '<img class="v2p-qr" src="' + qrImageSrc(g) + '" alt="专属二维码" /></div>' +
+      '</div></div>' +
+      '<button type="button" class="v2p-save" id="poster-save">保存至相册</button>' +
       '<a class="src-poster-scan" id="poster-scan" href="' + esc(posterScanUrl(g)) + '">模拟扫码进入 ›</a>' +
       '<div class="src-poster-close" id="poster-close">关闭</div></div>';
+  }
+
+  /* 保存后弹窗：规格书 4.3 一键复制朋友圈文案矩阵 */
+  function openCopyPanel(g) {
+    var old = document.getElementById("rb-copy-panel");
+    if (old) old.remove();
+    var copies = (g && g.shareCopies && g.shareCopies.length) ? g.shareCopies : (D.shareCopies || []);
+    var mask = document.createElement("div");
+    mask.id = "rb-copy-panel";
+    mask.className = "rb-copy-mask is-open";
+    mask.innerHTML = '<div class="rb-copy">' +
+      '<div class="rb-copy-title">海报已保存至相册，点击下方复制朋友圈文案</div>' +
+      '<div class="rb-copy-list">' + copies.map(function (c, i) {
+        return '<div class="rb-copy-item">' +
+          '<div class="rb-copy-label">' + esc(c.label || ("文案 " + (i + 1))) + '</div>' +
+          '<p class="rb-copy-text">' + esc(c.text) + '</p>' +
+          '<button type="button" class="rb-copy-btn" data-copy="' + i + '">复制文案</button></div>';
+      }).join("") + '</div>' +
+      '<button type="button" class="rb-copy-done" id="rb-copy-done">完成</button></div>';
+    document.body.appendChild(mask);
+    mask.addEventListener("click", function (e) { if (e.target === mask) mask.remove(); });
+    document.getElementById("rb-copy-done").addEventListener("click", function () { mask.remove(); });
+    mask.querySelectorAll("[data-copy]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var c = copies[Number(btn.getAttribute("data-copy"))];
+        if (!c) return;
+        E.copyText(c.text).then(function () {
+          btn.textContent = "已复制";
+          btn.classList.add("is-done");
+          E.toast("文案已复制，去朋友圈粘贴吧");
+          setTimeout(function () {
+            btn.textContent = "复制文案";
+            btn.classList.remove("is-done");
+          }, 1800);
+        }).catch(function () {
+          E.toast("复制失败，请长按文案手动复制");
+        });
+      });
+    });
   }
 
   function downloadPoster(kind, g, record) {
@@ -1117,79 +1224,137 @@
     E.toast("海报已生成");
   }
 
-  /* v2.1.0 海报导出：810×1440（9:16）深绿金 */
+  /* v2.4 海报导出：810×1440（9:16），与弹窗同口径五大元素 */
   function downloadPosterV2(g, record) {
     var w = 810, h = 1440;
     var band = posterBand(g, record);
     var user = E.user();
-    var c = document.createElement("canvas");
-    c.width = w; c.height = h;
-    var ctx = c.getContext("2d");
-    var grad = ctx.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, "#0E1F1B");
-    grad.addColorStop(.55, "#122A24");
-    grad.addColorStop(1, "#0A1714");
-    ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
-
-    var sans = "-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif";
-
-    ctx.textAlign = "center";
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#FFFABF"; ctx.font = "bold 40px " + sans;
-    ctx.fillText(String(user.avatar || user.name || "6").slice(0, 1), w / 2, 212);
-
-    ctx.fillStyle = "#FFFFFF"; ctx.font = "26px " + sans;
-    ctx.fillText(esc(user.name || "6Q 家长") + "·完成了他的育儿觉醒体验", w / 2, 292);
-    ctx.fillStyle = "rgba(255,255,255,.72)"; ctx.font = "20px " + sans;
-    ctx.fillText("测评完成 · 专属称号已生成", w / 2, 330);
-
-    // 勋章
-    ctx.fillStyle = "#FFFABF";
-    ctx.font = "bold 48px " + sans;
-    wrapCenteredText(ctx, band ? band.badge : g.title, w / 2, 402, w - 120, 58);
-
-    // 金句
-    if (band) {
-      ctx.fillStyle = "rgba(243,238,223,.86)";
-      ctx.font = "26px " + sans;
-      wrapCenteredText(ctx, band.quote, w / 2, 486, w - 140, 44);
-    }
-
-    // 雷达
     var dims = record ? record.dims : g.dims;
     var maxPer = record ? Math.round(record.total / Math.max(1, dims.length)) || 12 : 12;
-    drawGoldRadar(ctx, w / 2, 800, 190, dims, posterRawValues(dims, record), maxPer);
+    var days = Number(user.checkinDays || 21);
+    var sans = "-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif";
+    var avatarSrc = user.avatarUrl || "../assets/source/image/defaultAvatar.png";
+    return Promise.all([loadImage(avatarSrc), loadImage(qrImageSrc(g))]).then(function (imgs) {
+      var c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      var ctx = c.getContext("2d");
+      var grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, "#0E1F1B");
+      grad.addColorStop(.55, "#122A24");
+      grad.addColorStop(1, "#0A1714");
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
 
-    if (band) {
-      ctx.fillStyle = "#EADFB6";
-      ctx.font = "bold 40px " + sans;
-      ctx.fillText(band.percentile, w / 2, 1090);
+      /* 1 个人形象区：真实头像（圆形）+ 昵称 + 打卡推荐人 */
+      var acx = w / 2, acy = 132, ar = 52;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(acx, acy, ar, 0, Math.PI * 2); ctx.clip();
+      if (imgs[0]) {
+        ctx.drawImage(imgs[0], acx - ar, acy - ar, ar * 2, ar * 2);
+      } else {
+        ctx.fillStyle = "#2A4A3F"; ctx.fillRect(acx - ar, acy - ar, ar * 2, ar * 2);
+        ctx.fillStyle = "#FFFABF"; ctx.font = "bold 44px " + sans; ctx.textAlign = "center";
+        ctx.fillText(String(user.avatar || user.name || "6").slice(0, 1), acx, acy + 16);
+      }
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(acx, acy, ar, 0, Math.PI * 2);
+      ctx.strokeStyle = "#FFFABF"; ctx.lineWidth = 3; ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#FFFFFF"; ctx.font = "bold 30px " + sans;
+      ctx.fillText(user.name || "6Q 家长", w / 2, 232);
+      ctx.fillStyle = "rgba(243,238,223,.72)"; ctx.font = "20px " + sans;
+      ctx.fillText("打卡第 " + days + " 天 · 觉醒推荐人", w / 2, 268);
+
+      /* 2 荣誉勋章区：金色勋章 + 档位称号 */
+      var badgeText = band ? band.badge : g.title;
+      ctx.font = "bold 42px " + sans;
+      var badgeW = ctx.measureText(badgeText).width;
+      var totalW = 46 + 16 + badgeW;
+      var startX = w / 2 - totalW / 2;
+      drawMedal(ctx, startX + 23, 330, 23);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#FFFABF"; ctx.font = "bold 42px " + sans;
+      ctx.fillText(badgeText, startX + 62, 345);
+
+      /* 3 黄金金句区 */
+      if (band) {
+        ctx.textAlign = "center";
+        ctx.fillStyle = "rgba(243,238,223,.86)"; ctx.font = "26px " + sans;
+        wrapCenteredText(ctx, band.quote, w / 2, 412, w - 150, 40);
+      }
+
+      /* 五维雷达与超越百分比（保留设计稿元素） */
+      drawGoldRadar(ctx, w / 2, 720, 170, dims, posterRawValues(dims, record), maxPer);
+      if (band) {
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#EADFB6"; ctx.font = "bold 40px " + sans;
+        ctx.fillText(band.percentile, w / 2, 972);
+      }
+
+      /* 4 从众背书区（固定 128,456 口径） */
+      ctx.fillStyle = "rgba(243,238,223,.66)"; ctx.font = "23px " + sans;
+      wrapCenteredText(ctx, "🔥 已有 " + posterCount(g) + " 位父母完成测评，依托 6Q 20年专业沉淀", w / 2, 1046, w - 150, 36);
+
+      /* 5 溯源入口区：右下角 UID 带参二维码 */
+      ctx.textAlign = "left";
+      ctx.fillStyle = "rgba(243,238,223,.78)"; ctx.font = "24px " + sans;
+      ctx.fillText("长按解锁你的亲子觉醒指数", 60, 1250);
+      ctx.fillStyle = "rgba(243,238,223,.45)"; ctx.font = "18px " + sans;
+      ctx.fillText("UID " + posterRef() + " · 测评结果仅供参考", 60, 1288);
+      var qrSize = 170, qrX = w - 60 - qrSize, qrY = 1186;
+      roundedRect(ctx, qrX, qrY, qrSize, qrSize, 12);
+      ctx.fillStyle = "#FFFFFF"; ctx.fill();
+      if (imgs[1]) {
+        ctx.drawImage(imgs[1], qrX + 8, qrY + 8, qrSize - 16, qrSize - 16);
+      } else {
+        ctx.fillStyle = "#0E1F1B"; ctx.font = "bold 40px " + sans; ctx.textAlign = "center";
+        ctx.fillText("6Q", qrX + qrSize / 2, qrY + qrSize / 2 + 12);
+      }
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "rgba(243,238,223,.4)"; ctx.font = "18px " + sans;
+      ctx.fillText("6Q 亲子养育能力测评", 60, 1370);
+
+      var a = document.createElement("a");
+      a.download = g.title + "-觉醒海报.png";
+      a.href = c.toDataURL("image/png");
+      a.click();
+      E.toast("海报已保存至相册");
+    });
+  }
+
+  function roundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawMedal(ctx, cx, cy, r) {
+    var gold = ctx.createRadialGradient(cx - r * .3, cy - r * .35, r * .2, cx, cy, r);
+    gold.addColorStop(0, "#FFF7CF");
+    gold.addColorStop(.55, "#F4C95D");
+    gold.addColorStop(1, "#C9962E");
+    ctx.save();
+    ctx.fillStyle = "#C9962E";
+    ctx.beginPath(); ctx.moveTo(cx - r * .62, cy - r * 1.9); ctx.lineTo(cx + r * .22, cy - r * .45); ctx.lineTo(cx - r * .18, cy); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#E0B248";
+    ctx.beginPath(); ctx.moveTo(cx + r * .62, cy - r * 1.9); ctx.lineTo(cx - r * .22, cy - r * .45); ctx.lineTo(cx + r * .18, cy); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = gold; ctx.fill();
+    ctx.strokeStyle = "#B98520"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var ang = -Math.PI / 2 + i * Math.PI / 5;
+      var rad = i % 2 ? r * .34 : r * .62;
+      var px = cx + Math.cos(ang) * rad, py = cy + Math.sin(ang) * rad;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
     }
-
-    ctx.fillStyle = "rgba(243,238,223,.62)";
-    ctx.font = "22px " + sans;
-    wrapCenteredText(ctx, "🔥 已有 " + (g.testerCount || 0).toLocaleString("en-US") + " 位父母完成测评，依托 6Q 20 年专业沉淀", w / 2, 1150, w - 140, 38);
-
-    // 二维码
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(56, 1236, 150, 150);
-    ctx.fillStyle = "#0E1F1B";
-    ctx.font = "bold 40px " + sans;
-    ctx.textAlign = "center";
-    ctx.fillText("6Q", 131, 1322);
-    ctx.textAlign = "left";
-    ctx.fillStyle = "rgba(243,238,223,.72)";
-    ctx.font = "22px " + sans;
-    ctx.fillText("长按解锁你的亲子觉醒指数", 236, 1296);
-    ctx.fillStyle = "rgba(243,238,223,.45)";
-    ctx.font = "18px " + sans;
-    ctx.fillText("测评结果仅供参考，不作为诊断依据", 236, 1336);
-
-    var a = document.createElement("a");
-    a.download = g.title + "-觉醒海报.png";
-    a.href = c.toDataURL("image/png");
-    a.click();
-    E.toast("海报已生成");
+    ctx.closePath();
+    ctx.fillStyle = "#7A4E0A"; ctx.fill();
+    ctx.restore();
   }
 
   function wrapCenteredText(ctx, text, cx, y, maxWidth, lineHeight) {

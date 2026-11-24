@@ -112,7 +112,7 @@
       var control;
       if (f.type === "select") {
         var opts = (typeof f.options === "function" ? f.options() : f.options || []);
-        control = select(f.k, "", opts, "全部");
+        control = select(f.k, "", opts, "全部").replace('data-field="' + f.k + '"', 'data-query="' + f.k + '"');
       } else if (f.type === "dateRange") {
         control = '<div class="ex-field__range"><input class="ex-input" data-query="' + f.k + 'A" placeholder="开始" />' +
           "<span>~</span><input class=\"ex-input\" data-query=\"" + f.k + 'B" placeholder="结束" /></div>';
@@ -247,6 +247,22 @@
   }
 
   function bindList(spec, selectable) {
+    mount.addEventListener("click", function (e) {
+      var el = e.target.closest ? e.target.closest("[data-switch]") : null;
+      if (!el) return;
+      var row = getRowBy(spec, el.getAttribute("data-id"));
+      var key = el.getAttribute("data-switch");
+      if (!row) return;
+      var col = spec.columns.filter(function (c) { return c.key === key; })[0] || {};
+      var isOn = String(row[key]) === String(col.on);
+      var off = key === "heartFlag" ? 2 : key === "showFlag" ? 0 : (key === "status" && spec.dataKey === "subjects") ? 0 : (col.on === 1 ? 2 : 0);
+      row[key] = isOn ? off : col.on;
+      saveAdmin();
+      S.toast(key === "heartFlag" ? (isOn ? "已从心画隐藏" : "已展示到心画") :
+        key === "showFlag" ? (isOn ? "已从金刚区移除" : "已展示在金刚区") :
+        (isOn ? "已禁用" : "已启用"));
+      renderRows(spec);
+    });
     mount.addEventListener("input", function (e) {
       var el = e.target;
       if (el.getAttribute("data-query")) state.query[el.getAttribute("data-query")] = el.value;
@@ -343,7 +359,7 @@
           "确认禁用选中的 " + rows.length + " 条数据？";
       S.confirm(text, function () {
         rows.forEach(function (r) {
-          r.status = 2;
+          r.status = spec.dataKey === "subjects" ? 0 : 2;
           if (S.page === "template-list") {
             D.goods.forEach(function (g) { if (g.templeteIds.indexOf(r.id) >= 0) g.status = 2; });
           }
@@ -647,9 +663,10 @@
   }
 
   /* ---------------- 导入 / 二维码 ---------------- */
-  function openImport(row) {
+  function openImport(row, kind) {
+    var isQuestion = kind === "question";
     S.modal({
-      title: "导入分数 · " + row.title,
+      title: (isQuestion ? "导入题目" : "导入分数") + " · " + row.title,
       body: '<div class="ex-alert ex-mb12">下载模板后按表头填写；原型只演示交互，不上传真实文件。</div>' +
         '<div class="ex-flex ex-mb12"><button class="ex-btn" id="import-tpl">下载导入模板</button>' +
         '<input type="file" id="import-file" accept=".xlsx,.xls" /></div>' +
@@ -662,7 +679,9 @@
       }
     });
     setTimeout(function () {
-      document.getElementById("import-tpl").addEventListener("click", function () { S.toast("已下载模板：题目导入模板.xlsx"); });
+      document.getElementById("import-tpl").addEventListener("click", function () {
+        S.toast("已下载模板：" + (isQuestion ? "题目导入模板" : "分数导入模板") + ".xlsx");
+      });
       document.getElementById("import-file").addEventListener("change", function (e) {
         document.getElementById("import-name").textContent = e.target.files[0] ? e.target.files[0].name : "尚未选择文件";
       });
@@ -876,6 +895,7 @@
       titleImg: "../assets/covers/v3/poster-6q.svg", reportImg: "../assets/covers/v3/poster-6q.svg",
       examDescription: "", resultTitle: "", resultDemo: "", answerSummary: "",
       resultLayout: 1, riskTip: "", ctaText: "", ctaSubText: "", ctaQrCode: "",
+      posterCount: 128456, shareCopies: clone(D.shareCopyDefaults || []),
       showTotalScore: true, showDimensionalityImage: true, showDistributionImage: true, showHarmonyImage: true,
       questions: [q], results: clone(D.results), dimensionExplains: clone(D.dimExplains)
     };
@@ -919,6 +939,9 @@
     var id = new URLSearchParams(location.search).get("id");
     var row = id ? D.templates.filter(function (t) { return t.id === id; })[0] : null;
     var draft = row ? clone(row) : blankTemplate();
+    /* v2.4 晒圈字段兜底：旧模板没有配置时回填默认参与人数与三条文案 */
+    if (draft.posterCount == null) draft.posterCount = 128456;
+    if (!draft.shareCopies || !draft.shareCopies.length) draft.shareCopies = clone(D.shareCopyDefaults || []);
     var active = Number(new URLSearchParams(location.search).get("tab") || 1);
     if (active < 1 || active > 3) active = 1;
 
@@ -1053,6 +1076,19 @@
           "</div>"
         : '<div class="ex-section">新风控与转化文案 ' + dot("template-cta") + "</div>" +
           '<div class="ex-alert">这组字段只在新版结果页渲染。当前模板是旧版结果页，填写后不会展示；切到新版后再配置。</div>';
+      var posterBlock = v2
+        ? '<div class="ex-section">分享海报与朋友圈文案 ' + dot("template-poster") + "</div>" +
+          '<div class="ex-alert">v2.4 晒圈 SOP：海报五要素为头像、昵称 + 打卡推荐人、金色勋章、觉醒金句、' +
+          '<b>已有 N 位父母完成测评</b>背书、UID 带参二维码；保存后弹窗展示以下三条文案，用户可一键复制。参与人数默认 128,456。</div>' +
+          '<div class="ex-form-grid">' +
+          '<div class="ex-form-item"><label>海报参与人数</label><input class="ex-input" type="number" min="0" data-draft="posterCount" value="' + esc(draft.posterCount || 128456) + '" placeholder="如 128456" /></div>' +
+          "</div>" +
+          '<div class="ex-form-grid">' + (draft.shareCopies || []).map(function (c, i) {
+            return '<div class="ex-form-item"><label>文案 ' + (i + 1) + ' 标题</label><input class="ex-input" data-share="' + i + '" data-share-field="label" value="' + esc(c.label || "") + '" /></div>' +
+              '<div class="ex-form-item ex-form-item--full"><label>文案 ' + (i + 1) + ' 正文</label><textarea class="ex-textarea" data-share="' + i + '" data-share-field="text" rows="3">' + esc(c.text || "") + "</textarea></div>";
+          }).join("") + "</div>"
+        : '<div class="ex-section">分享海报与朋友圈文案 ' + dot("template-poster") + "</div>" +
+          '<div class="ex-alert">分享海报只在新版结果页展示；当前模板是旧版结果页，切到新版后再配置。</div>';
       var resultHead = v2
         ? '<tr><th style="width:48px">序号</th><th style="width:110px">档位名称</th><th style="width:150px">分数区间</th><th style="width:170px">觉醒勋章</th><th>觉醒金句</th><th style="width:140px">超越百分比</th><th>基础解读</th><th style="width:60px">操作</th></tr>'
         : '<tr><th style="width:48px">序号</th><th style="width:130px">指数名称</th><th style="width:160px">指数范围</th><th>基础解读</th><th style="width:60px">操作</th></tr>';
@@ -1063,6 +1099,7 @@
         layoutHint +
         '<div class="ex-form-grid">' + switches + "</div>" +
         ctaBlock +
+        posterBlock +
         '<div class="ex-section">测评模板结果</div>' +
         '<div class="ex-flex ex-mb8"><span class="ex-muted">测评总分</span><input class="ex-input js-total" readonly value="' + totalScore(draft) + '" style="width:110px" /></div>' +
         '<table class="ex-result-table"><thead>' + resultHead + "</thead><tbody>" + resultRows + "</tbody></table>" +
@@ -1087,6 +1124,10 @@
 
     function syncDraft() {
       mount.querySelectorAll("[data-draft]").forEach(function (el) { draft[el.getAttribute("data-draft")] = el.value; });
+      mount.querySelectorAll("[data-share]").forEach(function (el) {
+        var i = Number(el.getAttribute("data-share"));
+        if (draft.shareCopies && draft.shareCopies[i]) draft.shareCopies[i][el.getAttribute("data-share-field")] = el.value;
+      });
       mount.querySelectorAll('input[name="agedTag"]').forEach(function (el) { if (el.checked) draft.agedTag = el.value === "1"; });
       mount.querySelectorAll("[data-layout-field]").forEach(function (el) { if (el.checked) draft.resultLayout = Number(el.value); });
       mount.querySelectorAll("[data-switch-field]").forEach(function (el) { if (el.checked) draft[el.getAttribute("data-switch-field")] = el.value === "1"; });
@@ -1141,6 +1182,12 @@
           draft.results[Number(el.getAttribute("data-result"))][f] = f.indexOf("score") === 0 ? Number(el.value || 0) : el.value;
         });
       });
+      wrap.querySelectorAll("[data-share]").forEach(function (el) {
+        el.addEventListener("input", function () {
+          var i = Number(el.getAttribute("data-share"));
+          if (draft.shareCopies && draft.shareCopies[i]) draft.shareCopies[i][el.getAttribute("data-share-field")] = el.value;
+        });
+      });
       wrap.querySelectorAll("[data-dimx]").forEach(function (el) {
         el.addEventListener("input", function () {
           var f = el.getAttribute("data-dimx-field");
@@ -1174,7 +1221,7 @@
       wrap.querySelectorAll("[data-result-del]").forEach(function (el) { el.addEventListener("click", function () {
         draft.results.splice(Number(el.getAttribute("data-result-del")), 1); rerenderTab();
       }); });
-      wrap.querySelectorAll("[data-q-import]").forEach(function (el) { el.addEventListener("click", function () { openImport({ title: draft.title || "当前模板" }); }); });
+      wrap.querySelectorAll("[data-q-import]").forEach(function (el) { el.addEventListener("click", function () { openImport({ title: draft.title || "当前模板" }, "question"); }); });
       wrap.querySelectorAll("[data-upload]").forEach(function (el) { el.addEventListener("click", function () { S.toast("图片上传为原型占位，不产生真实文件"); }); });
     }
 
@@ -1267,11 +1314,19 @@
           descItem("转化引导语", row.ctaSubText || "-") +
           descItem("导师二维码", row.ctaQrCode ? '<img class="ex-thumb" src="' + esc(row.ctaQrCode) + '" />' : "-") + "</div>"
         : '<div class="ex-section">新风控与转化文案</div><div class="ex-alert">旧版结果页不渲染这组字段。切到新版后再配置。</div>';
+      var posterDesc = isNew
+        ? '<div class="ex-section">分享海报与朋友圈文案</div><div class="ex-desc">' +
+          descItem("海报参与人数", row.posterCount || 128456) +
+          (row.shareCopies || []).map(function (c, i) {
+            return descItem("文案 " + (i + 1) + (c.label ? "（" + c.label + "）" : ""), esc(c.text || "-"), true);
+          }).join("") + "</div>"
+        : "";
       return '<div class="ex-section">报告结果信息</div>' +
         switchTags +
         (isNew ? '<div class="ex-alert">新版结果页不含正态分布图与 6Q 和谐指数。</div>' : "") +
         '<table class="ex-result-table"><thead>' + resultHead + "</thead><tbody>" + resultBody + "</tbody></table>" +
         ctaDesc +
+        posterDesc +
         '<div class="ex-section">各维度指标结果</div><table class="ex-result-table"><thead><tr><th>维度指标</th><th>指标范围</th><th>卡点文案</th><th>风险文案</th><th>欣赏文案</th><th>相对优势版</th></tr></thead><tbody>' +
         row.dimensionExplains.map(function (d) {
           return "<tr><td>" + esc(d.name) + "</td><td>" + d.scoreMin + " — " + d.scoreMax + " 分</td><td>" + esc(d.painText || d.detail || "-") +
@@ -1385,6 +1440,7 @@
         if (!draft.templeteIds.length) return S.toast("请至少关联一个测评模板");
         var cat = D.categories.filter(function (c) { return c.id === draft.categoryId; })[0];
         draft.categoryName = cat ? cat.name : draft.categoryName;
+        if (!row && (!draft.code || draft.code === "自动生成")) draft.code = "TEP" + Date.now();
         var tpl = D.templates.filter(function (t) { return t.id === draft.templeteIds[0]; })[0];
         draft.templeteTitle = tpl ? tpl.title : "";
         draft.displayStatus = draft.status === 1;

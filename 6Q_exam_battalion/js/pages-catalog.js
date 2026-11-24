@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  function opt(list, value, label) {
+  function opt(value, label) {
     return { value: value, label: label || value };
   }
 

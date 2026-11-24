@@ -40,10 +40,18 @@
   function dateShort(s) { return String(s || "").slice(0, 10); }
 
   var DEFAULT_USER = {
-    name: "余炜烽", serialNo: "S6MULM1", mobile: "134****2552", avatar: "余", isGuest: false
+    name: "余炜烽", serialNo: "S6MULM1", mobile: "134****2552",
+    avatar: "余", avatarUrl: "../assets/source/image/defaultAvatar.png",
+    checkinDays: 21, isGuest: false
   };
 
-  function user() { return read(K.user, DEFAULT_USER); }
+  function user() {
+    var saved = read(K.user, {}) || {};
+    var merged = {};
+    Object.keys(DEFAULT_USER).forEach(function (k) { merged[k] = DEFAULT_USER[k]; });
+    Object.keys(saved).forEach(function (k) { if (saved[k] != null) merged[k] = saved[k]; });
+    return merged;
+  }
   function saveUser(u) { write(K.user, u); }
   function records() { return read(K.records, []); }
   function saveRecords(list) { write(K.records, list.slice(0, 50)); }
@@ -298,6 +306,31 @@
     modal({ title: title || "确认操作", text: text, onOk: onOk });
   }
 
+  /* 一键复制：优先 Clipboard API，旧内核或权限受限时退回 execCommand */
+  function copyText(text) {
+    var value = String(text == null ? "" : text);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(value);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement("textarea");
+      ta.value = value;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-9999px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy") ? resolve() : reject(new Error("copy failed"));
+      } catch (e) {
+        reject(e);
+      } finally {
+        ta.remove();
+      }
+    });
+  }
+
   function share(title, text, url) {
     var link = url || location.href;
     if (navigator.share) {
@@ -414,7 +447,7 @@
     referral: referral, saveReferral: saveReferral, ensureFreeOrder: ensureFreeOrder,
     calcResult: calcResult,
     ringSvg: ringSvg, radarSvg: radarSvg, distSvg: distSvg,
-    toast: toast, modal: modal, confirm: confirm, share: share,
+    toast: toast, modal: modal, confirm: confirm, share: share, copyText: copyText,
     bindCommon: bindCommon,
     mountNotes: mountNotes,
     refreshNotes: refreshNotes

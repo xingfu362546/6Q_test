@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>测评管理 · v2.3 功能清单</title>  <style>
+  <title>测评管理 · v2.4 功能清单</title>  <style>
     :root {
       --ink: #0f172a; --ink2: #334155; --muted: #64748b; --line: rgba(15,23,42,.08);
       --blue: #1677ff; --deep: #0b2b5c; --bg: #f1f5f9; --red: #cf1322; --amber: #d48806; --green: #389e0d;
@@ -60,23 +60,24 @@
 <body>
   <div class="nav-page">
     <header class="nav-hero">
-      <p class="nav-hero__eye">EXAM · v2.3 · 本期需求清单</p>
+      <p class="nav-hero__eye">EXAM · v2.4 · 本期需求清单</p>
       <h1>测评管理 · 亲子养育报告改版</h1>
       <p>
-        本清单只列 v2.1.0 ~ v2.3 本期需求，共 16 条：后台 4 条（EX-051 ~ EX-054）、H5 报告与分享链路 12 条（EX-201 ~ EX-212）。
+        本清单只列 v2.1.0 ~ v2.4 本期需求，共 18 条：后台 5 条（EX-051 ~ EX-055）、H5 报告与晒圈链路 13 条（EX-201 ~ EX-213）。
         v2.0.0 基线功能不在本页展示，作为改动依据写在各条「逻辑说明」里。
         每条需求都标了是否需要 UI 出稿；点序号或原型链接直接打开对应页面并展开该条注释。
         结果报告页的每条需求都配了固定模拟数据（见「三、固定模拟数据」），打开即复现同一份报告。
       </p>
       <a href="replica.html?p=template-form&id=tpl-parent&tab=3">打开后台·报告结果设置</a>
       <a href="../6Q_exam_h5/result.html?record=demo-mid&goodsId=g-parent">打开 H5·新版报告</a>
-      <a href="../specs/002-report-v2.1.0/spec.md">Spec</a>
+      <a href="../specs/002-report-v2.1.0/spec.md">Spec · 报告</a>
+      <a href="../specs/003-share-poster-v2.4/README.md">Spec · 晒圈 v2.4</a>
       <a href="../specs/002-report-v2.1.0/contracts/api.md">接口调整方案</a>
       <a href="../docs/CONVENTIONS.md">注释规范</a>
     </header>
 
     <div class="meta">
-      <span>本期 16 条需求</span><span>后台 4 条</span><span>H5 12 条</span><span>需 UI 出稿 16 条</span><span>固定模拟数据 3 档</span>
+      <span>本期 18 条需求</span><span>后台 5 条</span><span>H5 13 条</span><span>需 UI 出稿 18 条</span><span>固定模拟数据 3 档</span>
     </div>
 
     <div class="legend">
@@ -215,6 +216,33 @@
             </td>
             <td class="proto">
               <a href="replica.html?p=template-form&id=tpl-parent&tab=3&note=EX-054">各维度文案配置</a>
+              <a href="replica.html?p=template-detail&id=tpl-parent&tab=report">模板详情 · 只读</a>
+            </td>
+          </tr>
+          <tr id="req-EX-055">
+            <td class="no"><a href="replica.html?p=template-form&id=tpl-parent&tab=3&note=EX-055">EX-055</a></td>
+            <td class="scope">要做</td>
+            <td class="ui ui--yes">需 UI<span class="ui-note">报告结果设置新增「分享海报」区</span></td>
+            <td class="st">设计已实现</td>
+            <td class="team">测评项目组</td>
+            <td class="who">需求方</td>
+            <td class="mod">测评模板</td>
+            <td class="text">晒圈海报的参与人数与朋友圈文案要能配置，运营改文案不用发版；现在参与人数读错字段、文案写死在需求文档里。</td>
+            <td class="logic">
+              1、新增模板级字段 <code>posterCount</code>（海报参与人数，默认 128,456）与 <code>shareCopies[]</code>（三条朋友圈文案）。<br />
+              2、每条文案含标题与正文，保存后由 H5 海报的复制弹窗按顺序展示。<br />
+              3、勋章、金句、超越百分比继续取档位表，不重复新增字段。<br />
+              4、参与人数只影响海报背书文案，不改列表里的虚拟测试人数。<br />
+              5、仅新版结果页展示与生效，旧版忽略。
+            </td>
+            <td class="api">
+              <span class="new">新增字段</span> <code>posterCount</code> <code>shareCopies[]</code><br />
+              GET <code>exam/exam/templete/detail</code> / POST <code>create</code> / PUT <code>modify</code><br />
+              GET <code>/exam/app/api/viewCheckResult</code>（H5 读取）<br />
+              <span class="keep">不新增接口、不新建表</span>
+            </td>
+            <td class="proto">
+              <a href="replica.html?p=template-form&id=tpl-parent&tab=3&note=EX-055">分享海报配置</a>
               <a href="replica.html?p=template-detail&id=tpl-parent&tab=report">模板详情 · 只读</a>
             </td>
           </tr>
@@ -558,6 +586,34 @@
             <td class="proto">
               <a href="../6Q_exam_h5/result.html?record=demo-mid&goodsId=g-parent&note=EX-212"><span class="tag">中档 40 分</span>报告页</a>
               <a href="../6Q_exam_h5/result.html?record=demo-high&goodsId=g-parent&note=EX-212"><span class="tag">海报</span>点右上分享</a>
+            </td>
+          </tr>
+          <tr id="req-EX-213">
+            <td class="no"><a href="../6Q_exam_h5/result.html?record=demo-mid&goodsId=g-parent&note=EX-213">EX-213</a></td>
+            <td class="scope">要做</td>
+            <td class="ui ui--yes">需 UI<span class="ui-note">固定入口 + 五要素海报 + 复制弹窗</span></td>
+            <td class="st">设计已实现</td>
+            <td class="team">测评项目组</td>
+            <td class="who">需求方</td>
+            <td class="mod">结果报告</td>
+            <td class="text">按规格书第四章补齐朋友圈晒图 SOP：结果页固定「生成我的专属觉醒海报」入口，海报五要素齐全，保存后一键复制朋友圈文案，形成可裂变的晒圈闭环。</td>
+            <td class="logic">
+              1、结果页底部新增固定模块「生成我的专属觉醒海报」，报告头分享图标同一入口。<br />
+              2、海报五要素：圆形头像 + 昵称 + 打卡第 X 天 · 觉醒推荐人；金色勋章 + 档位称号；觉醒金句；已有 128,456 位父母完成测评、依托 6Q 20 年专业沉淀；右下角 UID 带参二维码 +「长按解锁你的亲子觉醒指数」。<br />
+              3、二维码用本地 <code>qrcode-generator</code> 实时生成，可扫码进入 <code>entry.html</code>，链接带 <code>ref</code> 与 <code>uid</code>。<br />
+              4、保存相册后弹窗「海报已保存至相册，点击下方复制朋友圈文案」，三条文案一键复制。<br />
+              5、导出 810×1440 PNG，版式与弹窗一致；五维雷达与超越百分比作为补充保留。<br />
+              6、参与人数取模板 <code>posterCount</code>，缺省 128,456。
+            </td>
+            <td class="api">
+              <span class="new">新增字段</span> <code>posterCount</code> <code>shareCopies[]</code>（同 EX-055）<br />
+              GET <code>/exam/app/api/viewCheckResult</code>（badge / quote / percentile / posterCount / shareCopies）<br />
+              POST <code>/security/api/user/share/center/createShare</code>（真实环境生成 UID 二维码）<br />
+              <span class="keep">原型二维码可扫，落地仍为本地 entry.html</span>
+            </td>
+            <td class="proto">
+              <a href="../6Q_exam_h5/result.html?record=demo-mid&goodsId=g-parent&note=EX-213"><span class="tag">中档 40 分</span>点底部「生成我的专属觉醒海报」</a>
+              <a href="../6Q_exam_h5/result.html?record=demo-high&goodsId=g-parent&note=EX-213"><span class="tag">高档 56 分</span>保存后复制文案</a>
             </td>
           </tr>
         </tbody>
