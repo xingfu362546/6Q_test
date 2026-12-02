@@ -90,8 +90,8 @@
 | --- | --- | --- | --- | --- |
 | EX-051 | 模板级结果页版式开关 | done | `replica.html?p=template-form&id=tpl-parent&tab=1&note=EX-051` | `resultLayout`：1 旧版 / 2 新版；默认 1；挂在模板，模板赋给商品后生效；新版下正态分布与和谐指数开关整行移除 |
 | EX-052 | 新风控与转化文案 | done | `replica.html?p=template-form&id=tpl-parent&tab=3&note=EX-052` | `riskTip` / `ctaText` / `ctaSubText` / `ctaQrCode`；档位表加 `badge` / `quote` / `percentile` |
-| EX-053 | 导出题目与选项原文 | partial | `replica.html?p=data&note=EX-053` | 题目列写题目原文、选项值写选项原文，替代「问题N / A、B、C、D」；明细来自卷王答题明细，字段名待确认；原型只做预览不产出文件 |
-| EX-054 | 各维度文案配置 | done | `replica.html?p=template-form&id=tpl-parent&tab=3&note=EX-054` | 各维度指标结果扩四列：卡点 / 风险 / 欣赏 / 相对优势版，按维度取索引为 0 的行 |
+| EX-053 | 导出题目与选项原文 | partial | `replica.html?p=data&note=EX-053` | 题目列写题目原文、选项值写选项原文；明细来自本系统题目与答题记录；权限跟测评数据页；原型只做预览不产出文件 |
+| EX-054 | 各维度文案配置 | done | `replica.html?p=template-form&id=tpl-parent&tab=3&note=EX-054` | 各维度指标结果含卡点 / 风险 / 欣赏三段文案，按维度取索引为 0 的行；详细解读 / 建议留给旧版 |
 
 ### 2. H5（固定模拟数据）
 
@@ -99,15 +99,15 @@
 | --- | --- | --- | --- | --- |
 | EX-201 | 报告头与测评日期 | done | `result.html?record=demo-mid&goodsId=g-parent&note=EX-201` | 大标题 + 测评日期；计分规则按钮本轮隐藏 |
 | EX-202 | 档位结论与超越百分比 | done | `record=demo-low / demo-mid / demo-high` | 三档唯一勋章与金句；百分比固定 15% / 45% / 95% |
-| EX-203 | 核心卡点 | done | `record=demo-mid`（情感链接力）、`demo-low`（边界松弛力） | 最低分维度；并列按固定优先序，不随机 |
+| EX-203 | 核心卡点 | done | `record=demo-mid`（情感链接力）、`demo-low`（边界松弛力） | 最低分维度；同分取索引更小 |
 | EX-204 | 风险提示 | done | `record=demo-mid` | 取 `riskTip`，为空回退卡点 risk，再空整块隐藏 |
 | EX-205 | 深度了解与底部预约 CTA | done | `record=demo-mid` | 呼吸动画主 CTA「预约导师 1v1 解读」→ 二维码抽屉；下方历史 / 再答 |
 | EX-206 | 觉醒海报（深绿金 9:16） | done | `record=demo-high` → 报告头分享 | 勋章 / 金句 / 金色雷达 / 百分比 / 背书 / 二维码；导出 810×1440 |
 | EX-207 | 海报雷达取数规则 | done | `record=demo-mid&note=EX-207` | dims → 每维上限还原原始分 → 标注 `(N分)`；无记录用 8 分示意 |
-| EX-208 | 扫码分流与免费无感建单 | done | `entry.html?goodsId=g-free&ref=S6MULM1` | 免费自动建 0 元订单直进测评；收费进商品详情 |
+| EX-208 | 扫码分流与免费无感建单 | done | `entry.html?goodsId=g-free&ref=S6MULM1` | 免费静默建 0 元单直进测评；收费回测评首页，不建单 |
 | EX-209 | 推荐关系继承 | done | 同上带 `ref` | ref 落库、首次优先、订单带 referrer |
 | EX-210 | 扫码登录校验 | done | 同上（清 session） | 未登录跳登录并 redirect 回跳；H5/APP 一致 |
-| EX-211 | 这些力，值得欣赏 | done | `result.html?record=demo-mid&note=EX-211` | 只展示 1 条：非卡点维度中分数最高者，同分取索引更小；低于 8 分改用相对优势版；无小建议。版块顺序 卡点 → 风险 → 欣赏 |
+| EX-211 | 这些力，值得欣赏 | done | `result.html?record=demo-mid&note=EX-211` | 只展示 1 条：排除卡点维度后分数最高者，同分取索引更小；文案取「欣赏文案」，无小建议、无相对优势版 |
 | EX-212 | 报告页 UI 还原 | done | `result.html?record=demo-mid&note=EX-212` | 按 Sketch 3.0 还原：151×144 五边形雷达、环绕标注、#F44E7E 风险标题条、#FFF0F1 欣赏内块、三行课程、#FF9E4D CTA、303×528 海报 |
 
 ### 3. 报告结构（v2.2）

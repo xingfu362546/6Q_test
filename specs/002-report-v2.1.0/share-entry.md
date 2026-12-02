@@ -38,10 +38,11 @@ v2.1.0 用统一落地页把这段收敛成一步，并在进入链路里补齐�
 
 | 条件 | 动作 | 用户感知 |
 | --- | --- | --- |
-| 商品 `price = 0` | 自动创建免费订单（金额 0、状态已完成），再进测评须知 | 无支付页、无确认页，最多看到一句「已为你开通免费测评」 |
-| 商品 `price > 0` | 跳商品详情页，不代下单 | 正常浏览与购买 |
-| 同一商品已有免费订单 | 复用该订单，不新建 | 「已为你打开测评」 |
-| 商品价格为空或非数字 | 按收费处理（安全侧） | 进商品详情 |
+| 商品 `price = 0` | 静默创建 0 元订单，再进测评须知。建单不创建推荐关系 | 无确认页。直接进入和再测一次都一样 |
+| 商品 `price > 0` | 跳转 6Q 测评首页 | 不进入该测评，不自动建单，不购买 |
+| 同一商品已有未出报告的 0 元单 | 复用该订单 | 不重复建 |
+| 再测一次（已有报告） | 新建一条 0 元单 | 不覆盖原报告 |
+| 商品价格为空或非数字 | 按收费处理 | 回测评首页 |
 
 免费订单字段：`price = 0`、`payAmount = 0`、`status = finished`、`channel = scan_free`、`referrer`。
 
@@ -50,10 +51,11 @@ v2.1.0 用统一落地页把这段收敛成一步，并在进入链路里补齐�
 | 环节 | 规则 |
 | --- | --- |
 | 二维码 | 地址带 `ref`（分发人标识）与 `goodsId`；真实环境由 `createShare` 生成同结构链接 |
-| 落地页 | 进入后**第一时间**写 `exam_referral`，早于登录判断 |
-| 冲突 | 已有推荐人时以**首次**为准，后一次分享不覆盖 |
-| 订单 | 免费与收费订单都写 `referrer`，提交业务系统 |
-| 展示 | 订单确认页显示推荐人，便于核对归属 |
+| 落地页 | 登录后写入推荐关系。关系只由扫码建立 |
+| 范围 | 会员 + 商品。不跨商品，不永久绑定。本期只记归属，不做分佣 |
+| 冲突 | 同一会员同一商品已有推荐人时以**首次**为准 |
+| 订单 | 0 元单携带已有 `referrer`，建单动作本身不创建关系 |
+| 展示 | 订单确认页显示已有推荐人，并注明本单不新建关系 |
 
 ## 5. 登录校验（重点）
 
@@ -91,7 +93,7 @@ raw[i]    = round(dims[i].value / 100 * maxPer)
 | `POST /security/api/user/share/center/createShare` | 生成带 `ref` 的分享链接 / 二维码 | 不改，`sourceParam` 带上 `goodsId` 与 `ref` |
 | `POST /security/api/user/login` | 登录换 token | 不改 |
 | `GET /security/api/user/info` | 取会员信息 | 不改 |
-| `POST exam/order/create` | 建单（含免费单） | **新增** `referrer`、`referrerGoodsId`、`channel=scan_free` |
+| `POST sales/order/submit` | 建单（含免费单） | 改调新订单中心。订单可带已有 `referrer`、`referrerGoodsId`、`channel`。新单写 `sales_order` |
 | `GET exam/exam/templete/detail` | 取商品价格与模板 | 不改 |
 | `GET /exam/app/api/viewCheckResult` | 海报雷达与档位 | 不改（用既有 `scoreList`） |
 

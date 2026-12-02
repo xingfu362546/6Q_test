@@ -28,12 +28,12 @@
 | `exam/exam/templete/detail` | GET | **改**：响应扩字段 |
 | `exam/exam/templete/create` | POST | **改**：请求扩字段 |
 | `exam/exam/templete/modify` | PUT | **改**：请求扩字段 |
-| 卷王答题明细接口 | — | **改**：需返回题目原文 / 选项原文 / 选项序号 / 选项分值 |
+| 本系统题目与答题记录 | — | 导出直接读取题目原文 / 选项原文 / 选项序号 / 选项分值 |
 | `exam/exam/user/check/exportCheckStatistic` | GET | **改**：导出题目与选项原文 |
 | `exam/exam/user/favourite/exportTempleteUserAnswer` | GET | **改**：同上 |
 | `exam/exam/user/check/findUserCheckStatistic` | GET | 不改 |
 | `exam/exam/user/favourite/findTempleteUserFavouriteStatistic` | GET | 不改 |
-| `POST exam/order/create` | POST | **改**：新增 `referrer` / `referrerGoodsId` / `channel` |
+| `POST sales/order/submit` | POST | **改调**新订单中心。订单可带已有 `referrer` / `referrerGoodsId` / `channel`。新单写 `sales_order` |
 | `POST /security/api/user/login` | POST | 不改 |
 | `GET /security/api/user/info` | GET | 不改 |
 
@@ -93,7 +93,7 @@
 ### 后端实现要点
 
 1. `resultLayout` 从模板表直出；为空时返回 `1`。
-2. `results[]` 的 `badge` / `quote` / `percentile` 为空时，返回默认兜底文案，避免前端出现空白勋章。
+2. `results[]` 的 `badge` / `quote` / `percentile` 在新版后台必填。接口若仍返回空，前端不展示该字段，不补兜底文案。
 3. `scoreList` 的 `maxScore` 必须返回真实每维上限（新版式为 12），前端用它还原得分。
 4. 新版式下 `showDistributionImage` / `showHarmonyImage` 建议同时返回 `false`，前端也会忽略。
 
@@ -130,7 +130,7 @@
 | `resultLayout=2` 时，`results` 必须从 0 开始 | `档位必须从 0 分开始` |
 | 相邻档位 `min = 上一档 max + 1` | `档位之间存在空档或重叠` |
 | 最高档 `max = 总分` | `最高档位必须覆盖到测评总分` |
-| 每维题目最高分之和 = 总分 / 维数 | `各维度分值需均衡` |
+| 新版档位 `badge` / `quote` / `percentile` 必填 | 缺一则保存失败。报告侧若仍为空，该字段不展示 |
 
 ## 6. 不再调用的接口
 
@@ -161,15 +161,15 @@
 | --- | --- | --- |
 | 填写人ID / 姓名 / 手机 | 学员身份 | `exam/exam/user/check/findUserCheckStatistic`（既有） |
 | 提交时间 / 总分 / 得分区间 | 记录信息 | 同上 |
-| 所属维度 | 题目关联维度名称 | 卷王答题明细 |
-| 题目 | 题号 + 题目原文 | **卷王答题明细** |
-| 所选选项 | 选项原文（不写字母） | **卷王答题明细** |
-| 全部选项 | 该题所有选项原文，按序号拼接 | **卷王答题明细** |
-| 得分 | 所选选项得分 / 该题最高分 | **卷王答题明细** |
+| 所属维度 | 题目关联维度名称 | 本系统题目 |
+| 题目 | 题号 + 题目原文 | **本系统题目** |
+| 所选选项 | 选项原文（不写字母） | **本系统答题记录** |
+| 全部选项 | 该题所有选项原文，按序号拼接 | **本系统题目** |
+| 得分 | 所选选项得分 / 该题最高分 | **本系统选项分值** |
 
-### 8.3 卷王答题明细需返回的字段
+### 8.3 本系统导出使用的字段
 
-字段名以卷王实际契约为准，下列为原型占位命名，标注「待接口确认」：
+字段来自本系统题目与答题记录：
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -184,15 +184,14 @@
 
 | 情况 | 行为 |
 | --- | --- |
-| 卷王返回题目与选项原文 | 按新结构导出 |
-| 卷王只返回序号 / 字母 | 退回「问题N / 字母」，并在导出文件首行标红提示「题目与选项原文缺失」 |
-| 卷王接口整体失败 | 导出失败并提示重试，不产出只有表头的空文件 |
+| 题目与答题记录完整 | 按新结构导出 |
+| 题目原文缺失 | 导出失败并提示重试，不退回「问题N / 字母」 |
 
 ### 8.5 导出接口
 
 | 接口 | 用途 | 改动 |
 | --- | --- | --- |
-| `GET exam/exam/user/check/exportCheckStatistic` | 明细导出 | 透传卷王的题目与选项原文 |
+| `GET exam/exam/user/check/exportCheckStatistic` | 明细导出 | 读取本系统题目与答题记录 |
 | `GET exam/exam/user/favourite/exportTempleteUserAnswer` | 汇总「下载」 | 同上 |
 
 后台另加「导出内容预览」：读同一份明细，在页面里渲染表头对照与逐题预览，不产出文件。
@@ -201,7 +200,7 @@
 
 完整链路见 [share-entry.md](../share-entry.md)。
 
-### 9.1 `POST exam/order/create`
+### 9.1 `POST sales/order/submit`
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
@@ -234,17 +233,16 @@ raw[i] = round(dims[i].value / 100 * maxPer)
 
 ### 9.5 维度文案字段（EX-054 / EX-211）
 
-`viewCheckResult` 的 `weiduExplainList[]` 每条增加五个字段：
+`viewCheckResult` 的 `weiduExplainList[]` 每条增加三个字段：
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `painText` | string | 卡点文案 |
 | `riskText` | string | 风险文案 |
-| `appreciate` | string | 欣赏文案 |
-| `appreciateAlt` | string | 相对优势版 |
+| `appreciate` | string | 欣赏文案，只展示一条 |
 
-后台 `exam/exam/templete/detail` / `create` / `modify` 的 `dimensionExplains[]` 同步收发这四个字段，
-取该维度索引为 0 的那一行。旧的 `detail` / `suggest` 保留不动。
+后台 `exam/exam/templete/detail` / `create` / `modify` 的 `dimensionExplains[]` 同步收发这三个字段，
+取该维度索引为 0 的那一行。旧的 `detail` / `suggest` 保留不动，供旧版结果页使用，与 `appreciate` 不互相回填。
 
 建议后端直接返回 `appreciation` 对象（`{dim, dimName, score, text}`）以减少前端重复计算，
 但原型为保持「只扩字段」原则，仍由前端按 `scoreList` 计算。

@@ -42,7 +42,7 @@
 | `d-p4` | 赋能托底力 | 12 |
 | `d-p5` | 自我觉察力 | 12 |
 
-校验规则：新版式保存时，每维题目最高分之和必须等于 `总分 / 维数`。
+校验规则：维度分值沿用原系统，各维可以不同，保存时不做均衡拦截。
 
 ## 3.1 各维度指标结果（exam_explain 维度行）新增字段
 
@@ -52,31 +52,29 @@
 | --- | --- | --- | --- |
 | `painText` | text | 否 | 卡点文案，核心卡点维度的剖析 |
 | `riskText` | text | 否 | 风险文案，与卡点同维度的风险预警 |
-| `appreciate` | text | 否 | 欣赏文案，句式「欣赏你 + 行为白描 + 意义升华」 |
-| `appreciateAlt` | text | 否 | 相对优势版，该维度低于 8 分时改用此措辞 |
+| `appreciate` | text | 否 | 欣赏文案，只展示分数最高的那条 |
+| `detail` | text | 否 | 详细解读，旧版结果页使用 |
+| `suggest` | text | 否 | 建议，旧版结果页使用，可空 |
 
 规则：
 
-- 卡点、风险、欣赏三段都**只取一条**：卡点取最低分维度、风险取同维度、欣赏取最高分的非卡点维度；
-  分数相同时取 `dims` 中**索引更小**的维度。
-- 任一字段为空时该段不渲染。
-- 旧的 `detail` / `suggest` 仍保留，供旧版结果页使用。
+- 卡点、风险只取一条：卡点取最低分维度、风险取同维度。同分取维度索引更小的。
+- 欣赏只取一条：排除卡点维度后分数最高的那个，同分取索引更小的；文案取 `appreciate`。
+- `appreciate` 与 `detail` / `suggest` 分开，互不回填。
+- 字段为空时该段不渲染。
 
 ## 3.2 欣赏版块派生数据
 
 ```js
-maxPer = round(record.total / dims.length)   // 12
-thr    = round(maxPer * 2 / 3)               // 8，只用于判断是否改用相对优势版
-
-// 只取 1 条：非卡点维度中分数最高；同分取索引更小
-best = null
+// 只取 1 条：排除卡点维度后分数最高，同分取索引更小
+let best = null
 dims.forEach((d, i) => {
   if (d.key === painKey) return
-  if (!best || raw[i] > best.score) best = { key: d.key, name: d.name, score: raw[i] }
+  const cur = { key: d.key, name: d.name, score: raw[i] }
+  if (!best || cur.score > best.score) best = cur   // 严格大于才替换 → 同分保留索引小
 })
-
-useAlt = best.score < thr
-text   = useAlt ? dimCopy[best.key].appreciateAlt : dimCopy[best.key].appreciate
+const text = best && (copy[best.key]?.appreciate || '')
+if (text) show({ ...best, text })
 ```
 
 卡点派生同理，取最低分维度，同分取索引更小的（`v < min` 才替换，相等不替换）：

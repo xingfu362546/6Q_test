@@ -102,33 +102,54 @@
     return orders().filter(function (o) { return o.goodsId === goodsId; });
   }
 
-  /* ---------- 推荐关系 ---------- */
-  function referral() { return read(K.referral, null); }
+  /* ---------- 推荐关系 ----------
+     只在扫码落地时写入。范围是会员 + 商品，首次优先，不跨商品。
+     建 0 元单不会调用这里。 */
+  function referralMap() {
+    var raw = read(K.referral, null);
+    if (!raw) return {};
+    if (raw.ref) {
+      var migrated = {};
+      migrated[raw.goodsId || "*"] = raw;
+      return migrated;
+    }
+    return raw;
+  }
+  function referral(goodsId) {
+    var map = referralMap();
+    if (goodsId) return map[goodsId] || null;
+    var keys = Object.keys(map);
+    return keys.length ? map[keys[0]] : null;
+  }
   function saveReferral(r) {
-    if (!r || !r.ref) return referral();
-    var old = read(K.referral, null);
-    if (old && old.ref && old.ref !== r.ref) return old; // 已有推荐人时以首次为准，不被覆盖
-    var val = {
+    if (!r || !r.ref || !r.goodsId) return referral(r && r.goodsId);
+    var map = referralMap();
+    if (map[r.goodsId] && map[r.goodsId].ref) return map[r.goodsId];
+    map[r.goodsId] = {
       ref: r.ref,
-      goodsId: r.goodsId || "",
+      goodsId: r.goodsId,
       from: r.from || "poster",
-      channel: r.channel || "share_poster",
+      channel: r.channel === "scan_pay" ? "scan_pay" : "scan_free",
       ts: r.ts || now()
     };
-    write(K.referral, val);
-    return val;
+    write(K.referral, map);
+    return map[r.goodsId];
   }
 
   /* ---------- 免费商品无感建单 ----------
-     规则：仅当商品价格为 0 时自动建单；已有同类免费订单则复用，不重复生成。
-     订单带上推荐关系，供后续结算与业绩归属使用。 */
-  function ensureFreeOrder(goods, ref) {
+     只服务 price = 0。不写推荐关系，只把该商品上已有的 referrer 抄到订单。
+     尚未出报告的 0 元单复用；再测一次传 forceNew，新建一条，不覆盖原报告。 */
+  function ensureFreeOrder(goods, refOrOpts) {
+    var opts = typeof refOrOpts === "string" ? {} : (refOrOpts || {});
     if (!goods || Number(goods.price) !== 0) return null;
-    var exist = orders().filter(function (o) {
-      return o.goodsId === goods.goodsId && Number(o.price) === 0 && o.status === "finished";
-    })[0];
-    if (exist) return { order: exist, created: false };
-    var rf = ref || (referral() && referral().ref) || "";
+    var rel = referral(goods.goodsId);
+    var rf = (rel && rel.ref) || "";
+    if (!opts.forceNew) {
+      var exist = orders().filter(function (o) {
+        return o.goodsId === goods.goodsId && Number(o.price) === 0 && o.status === "finished" && !o.reportId;
+      })[0];
+      if (exist) return { order: exist, created: false };
+    }
     var order = {
       id: uid("ord"),
       orderNo: "EX" + Date.now(),
@@ -141,11 +162,23 @@
       channel: "scan_free",
       referrer: rf,
       referrerGoodsId: goods.goodsId,
+      reportId: "",
       createTime: now(),
       payTime: now()
     };
     addOrder(order);
     return { order: order, created: true };
+  }
+
+  function attachReport(goodsId, recordId) {
+    var list = orders();
+    var hit = list.filter(function (o) {
+      return o.goodsId === goodsId && Number(o.price) === 0 && !o.reportId;
+    })[0];
+    if (!hit) return null;
+    hit.reportId = recordId;
+    saveOrders(list);
+    return hit;
   }
 
   function calcResult(goods, answers) {
@@ -411,7 +444,7 @@
     addFeedback: addFeedback, addAppointment: addAppointment,
     session: session, saveSession: saveSession, clearSession: clearSession, isLoggedIn: isLoggedIn,
     orders: orders, saveOrders: saveOrders, addOrder: addOrder, ordersByGoods: ordersByGoods,
-    referral: referral, saveReferral: saveReferral, ensureFreeOrder: ensureFreeOrder,
+    referral: referral, saveReferral: saveReferral, ensureFreeOrder: ensureFreeOrder, attachReport: attachReport,
     calcResult: calcResult,
     ringSvg: ringSvg, radarSvg: radarSvg, distSvg: distSvg,
     toast: toast, modal: modal, confirm: confirm, share: share,

@@ -687,7 +687,7 @@
 
   /* ---------------- 测评数据 ---------------- */
   /* 答题数据导出预览：题目与选项必须是可读内容，不能只回「问题N / A、B、C、D」
-     题目、选项、分值三者的明细统一由卷王答题明细返回（见 EX-053 注释）。 */
+     题目、选项、分值取自本系统测评模板与用户答题记录，不依赖卷王。 */
   function exportAnswerRows(tpl) {
     var picks = [3, 3, 2, 3, 3, 2, 2, 3, 2, 3, 2, 2, 3, 2, 3, 2, 3, 2, 3, 2];
     return (tpl.questions || []).map(function (q, i) {
@@ -720,8 +720,8 @@
 
     var rows = exportAnswerRows(tpl);
     var body = '<div class="ex-alert ex-mb12"><b>本次改动</b>：导出的题目列不再写「问题1 / 问题2」，选项列不再写「A / B / C / D」，' +
-      '统一输出<b>题目原文</b>与<b>选项原文</b>。题目、选项、分值的明细数据<b>来自卷王答题明细返回</b>，' +
-      '若接口不返回这两个字段，导出只能拿到序号与字母。</div>' +
+      '统一输出<b>题目原文</b>与<b>选项原文</b>。题目、选项、分值取自<b>本系统测评题目与用户答题记录</b>，' +
+      '预览范围跟「测评数据」页面权限一致。</div>' +
 
       '<div class="ex-section">导出表头对照</div>' +
       '<table class="ex-result-table"><thead><tr><th style="width:150px">列</th><th style="width:240px">旧导出</th><th>新导出</th></tr></thead><tbody>' +
@@ -745,15 +745,15 @@
 
       '<div class="ex-section">数据来源与接口</div>' +
       '<table class="ex-result-table"><thead><tr><th style="width:210px">数据</th><th style="width:270px">来源</th><th>说明</th></tr></thead><tbody>' +
-      '<tr><td>题目原文</td><td><span class="ex-code">卷王答题明细返回</span></td><td>字段 <span class="ex-code">questionTitle</span>（待接口确认命名）；不返回时导出退回「问题N」</td></tr>' +
-      '<tr><td>选项原文</td><td><span class="ex-code">卷王答题明细返回</span></td><td>字段 <span class="ex-code">optionContent</span>（待接口确认命名）；不返回时导出退回 A/B/C/D</td></tr>' +
-      '<tr><td>所选选项序号</td><td><span class="ex-code">卷王答题明细返回</span></td><td>字段 <span class="ex-code">optionSort</span>，用于定位选项原文</td></tr>' +
-      '<tr><td>选项得分 / 最高分</td><td><span class="ex-code">卷王答题明细返回</span></td><td>字段 <span class="ex-code">optionScore</span> / <span class="ex-code">maxScore</span></td></tr>' +
+      '<tr><td>题目原文</td><td><span class="ex-code">本系统题目 title</span></td><td>模板题目原文，导出写题号 + 原文</td></tr>' +
+      '<tr><td>选项原文</td><td><span class="ex-code">本系统选项 content</span></td><td>用户所选选项原文</td></tr>' +
+      '<tr><td>所选选项序号</td><td><span class="ex-code">本系统选项 idx</span></td><td>用于定位选项原文</td></tr>' +
+      '<tr><td>选项得分 / 最高分</td><td><span class="ex-code">本系统选项 score</span></td><td>所选分值 / 该题选项最高分</td></tr>' +
       '<tr><td>学员与提交时间</td><td><span class="ex-code">exam/exam/user/check/findUserCheckStatistic</span></td><td>既有，不改</td></tr>' +
       "</tbody></table>" +
       '<div class="ex-alert ex-mt12">导出接口：<span class="ex-code">GET exam/exam/user/check/exportCheckStatistic</span>（明细）、' +
       '<span class="ex-code">GET exam/exam/user/favourite/exportTempleteUserAnswer</span>（汇总下载）。' +
-      "两个接口需把卷王返回的题目与选项原文透传到导出文件，具体字段以卷王实际契约为准。</div>";
+      "两个接口直接读取本系统题目、选项和用户答题记录。</div>";
 
     S.drawer({
       title: "答题数据导出预览",
@@ -888,11 +888,12 @@
     }, 0);
   }
 
-  /* 新版结果页前置校验：档位必须连续覆盖 0~总分；每维上限必须等于该维题目数 × 最高分 */
-  function validatePowerLayout(draft, dimRows) {
+  /* 新版结果页前置校验：档位连续覆盖 0~总分。维度分值沿用原系统，允许各维不同，不做均衡拦截。
+     觉醒勋章、金句、超越百分比必填，避免报告出现空字段。 */
+  function validatePowerLayout(draft) {
     var total = totalScore(draft);
     var bands = (draft.results || []).map(function (r) {
-      return { min: Number(r.scoreMin), max: Number(r.scoreMax), name: r.name };
+      return { min: Number(r.scoreMin), max: Number(r.scoreMax), name: r.name, badge: r.badge, quote: r.quote, percentile: r.percentile };
     }).sort(function (a, b) { return a.min - b.min; });
     if (!bands.length) return "新版结果页至少需要 1 个档位";
     if (bands[0].min !== 0) return "档位必须从 0 分开始";
@@ -902,15 +903,10 @@
         return "档位之间必须连续且不重叠：" + bands[i - 1].name + " 与 " + bands[i].name + " 之间有空档或重叠";
       }
     }
-    var perDim = {};
-    (draft.questions || []).forEach(function (q) {
-      var max = Math.max.apply(null, (q.options || []).map(function (o) { return Number(o.score || 0); }).concat([0]));
-      perDim[q.dimensionalityId] = (perDim[q.dimensionalityId] || 0) + max;
-    });
-    var bad = (dimRows || []).filter(function (d) { return (perDim[d.key] || 0) !== total / Math.max(1, (dimRows || []).length); });
-    if (bad.length) {
-      return "各维度分值需均衡：" + bad.map(function (d) { return d.name + "=" + (perDim[d.key] || 0); }).join("，") +
-        "，当前应为每维 " + (total / Math.max(1, (dimRows || []).length)) + " 分";
+    for (var j = 0; j < bands.length; j++) {
+      if (!String(bands[j].badge || "").trim() || !String(bands[j].quote || "").trim() || !String(bands[j].percentile || "").trim()) {
+        return "新版档位的觉醒勋章、觉醒金句、超越百分比为必填：" + (bands[j].name || ("第 " + (j + 1) + " 档"));
+      }
     }
     return "";
   }
@@ -1038,10 +1034,11 @@
       }).join("");
       var dimRows = draft.dimensionExplains.map(function (d, i) {
         return "<tr><td>" + esc(d.name) + '</td><td><div class="ex-flex"><input class="ex-input" type="number" data-dimx="' + i + '" data-dimx-field="scoreMin" value="' + d.scoreMin + '" style="width:66px" /><span>—</span><input class="ex-input" type="number" data-dimx="' + i + '" data-dimx-field="scoreMax" value="' + d.scoreMax + '" style="width:66px" /></div></td>' +
-          '<td><textarea class="ex-textarea" data-dimx="' + i + '" data-dimx-field="painText" rows="2" placeholder="卡点文案">' + esc(d.painText || d.detail || "") + "</textarea></td>" +
+          '<td><textarea class="ex-textarea" data-dimx="' + i + '" data-dimx-field="painText" rows="2" placeholder="卡点文案">' + esc(d.painText || "") + "</textarea></td>" +
           '<td><textarea class="ex-textarea" data-dimx="' + i + '" data-dimx-field="riskText" rows="2" placeholder="风险文案">' + esc(d.riskText || "") + "</textarea></td>" +
           '<td><textarea class="ex-textarea" data-dimx="' + i + '" data-dimx-field="appreciate" rows="2" placeholder="欣赏文案（欣赏你…）">' + esc(d.appreciate || "") + "</textarea></td>" +
-          '<td><textarea class="ex-textarea" data-dimx="' + i + '" data-dimx-field="appreciateAlt" rows="2" placeholder="相对优势版（兜底用）">' + esc(d.appreciateAlt || "") + "</textarea></td></tr>";
+          '<td><textarea class="ex-textarea" data-dimx="' + i + '" data-dimx-field="detail" rows="2" placeholder="详细解读，旧版结果页用">' + esc(d.detail || "") + "</textarea></td>" +
+          '<td><textarea class="ex-textarea" data-dimx="' + i + '" data-dimx-field="suggest" rows="2" placeholder="建议，可空">' + esc(d.suggest || "") + "</textarea></td></tr>";
       }).join("");
       var ctaBlock = v2
         ? '<div class="ex-section">新风控与转化文案 ' + dot("template-cta") + "</div>" +
@@ -1054,10 +1051,10 @@
         : '<div class="ex-section">新风控与转化文案 ' + dot("template-cta") + "</div>" +
           '<div class="ex-alert">这组字段只在新版结果页渲染。当前模板是旧版结果页，填写后不会展示；切到新版后再配置。</div>';
       var resultHead = v2
-        ? '<tr><th style="width:48px">序号</th><th style="width:110px">档位名称</th><th style="width:150px">分数区间</th><th style="width:170px">觉醒勋章</th><th>觉醒金句</th><th style="width:140px">超越百分比</th><th>基础解读</th><th style="width:60px">操作</th></tr>'
+        ? '<tr><th style="width:48px">序号</th><th style="width:110px">档位名称</th><th style="width:150px">分数区间</th><th style="width:170px">觉醒勋章 *</th><th>觉醒金句 *</th><th style="width:140px">超越百分比 *</th><th>基础解读</th><th style="width:60px">操作</th></tr>'
         : '<tr><th style="width:48px">序号</th><th style="width:130px">指数名称</th><th style="width:160px">指数范围</th><th>基础解读</th><th style="width:60px">操作</th></tr>';
       var layoutHint = v2
-        ? '<div class="ex-alert">当前为<b>新版结果页</b>：固定展示档位勋章、五维雷达、核心卡点、风险提示、深度了解与底部预约 CTA；<b>不含正态分布图与 6Q 和谐指数</b>，两个旧开关已从本页移除。</div>'
+        ? '<div class="ex-alert">当前为<b>新版结果页</b>：正态分布开关不出现、不可编辑；6Q 和谐指数同样不出现。维度分值允许各维不同，保存时不校验均衡。勋章、金句、超越百分比必填，留空则报告不展示该字段。</div>'
         : '<div class="ex-alert">当前为<b>旧版结果页</b>：展示总分、维度雷达 / 正态分布、整体解读、各类详解与课程商城；不使用档位勋章、核心卡点与转化 CTA。';
       return '<div class="ex-tab-body" data-tab="3"><div class="ex-section">结果页配置 ' + dot("template-report") + "</div>" +
         layoutHint +
@@ -1068,8 +1065,8 @@
         '<table class="ex-result-table"><thead>' + resultHead + "</thead><tbody>" + resultRows + "</tbody></table>" +
         '<button class="ex-btn ex-btn--sm ex-mt8" type="button" data-result-add>新增一个</button>' +
         '<div class="ex-section">各维度指标结果 ' + dot("template-dimcopy") + "</div>" +
-        '<div class="ex-alert">卡点、风险、欣赏三段文案都按维度配置，取该维度<b>索引为 0</b> 的那一行。欣赏文案只展示<b>一条</b>（分数最高、同分取索引更小），不展示小建议；再写一版「相对优势版」，用于该维度分数低于 8 分时的兜底措辞。</div>' +
-        '<table class="ex-result-table"><thead><tr><th style="width:110px">维度指标名称</th><th style="width:130px">指标范围</th><th>卡点文案</th><th>风险文案</th><th>欣赏文案</th><th>相对优势版</th></tr></thead><tbody>' + dimRows + "</tbody></table>" +
+        '<div class="ex-alert">三段文案都按维度配置，取该维度<b>索引为 0</b> 的那一行。卡点取最低分维度、风险取同一维度，分数相同取索引更小的。欣赏只展示<b>一条</b>：排除卡点维度后分数最高的那个，同分取索引更小；文案取「欣赏文案」，不展示小建议、不做相对优势版。详细解读 / 建议供旧版结果页使用。</div>' +
+        '<table class="ex-result-table"><thead><tr><th style="width:110px">维度指标名称</th><th style="width:130px">指标范围</th><th>卡点文案</th><th>风险文案</th><th>欣赏文案</th><th>详细解读</th><th>建议</th></tr></thead><tbody>' + dimRows + "</tbody></table>" +
         "</div>";
     }
 
@@ -1195,7 +1192,7 @@
       var cat = D.categories.filter(function (c) { return c.id === draft.categoryId; })[0];
       var dim = D.dimensions.filter(function (d) { return d.id === draft.dimensionalityId; })[0];
       if (Number(draft.resultLayout || 1) === 2) {
-        var msg = validatePowerLayout(draft, dim ? dim.rows : []);
+        var msg = validatePowerLayout(draft);
         if (msg) { S.toast(msg); return; }
       }
       draft.categoryName = cat ? cat.name : "";
@@ -1272,11 +1269,11 @@
         (isNew ? '<div class="ex-alert">新版结果页不含正态分布图与 6Q 和谐指数。</div>' : "") +
         '<table class="ex-result-table"><thead>' + resultHead + "</thead><tbody>" + resultBody + "</tbody></table>" +
         ctaDesc +
-        '<div class="ex-section">各维度指标结果</div><table class="ex-result-table"><thead><tr><th>维度指标</th><th>指标范围</th><th>卡点文案</th><th>风险文案</th><th>欣赏文案</th><th>相对优势版</th></tr></thead><tbody>' +
+        '<div class="ex-section">各维度指标结果</div><table class="ex-result-table"><thead><tr><th>维度指标</th><th>指标范围</th><th>卡点文案</th><th>风险文案</th><th>欣赏文案</th><th>详细解读</th><th>建议</th></tr></thead><tbody>' +
         row.dimensionExplains.map(function (d) {
-          return "<tr><td>" + esc(d.name) + "</td><td>" + d.scoreMin + " — " + d.scoreMax + " 分</td><td>" + esc(d.painText || d.detail || "-") +
+          return "<tr><td>" + esc(d.name) + "</td><td>" + d.scoreMin + " — " + d.scoreMax + " 分</td><td>" + esc(d.painText || "-") +
             "</td><td>" + esc(d.riskText || "-") + "</td><td>" + esc(d.appreciate || "-") +
-            "</td><td>" + esc(d.appreciateAlt || "-") + "</td></tr>";
+            "</td><td>" + esc(d.detail || "-") + "</td><td>" + esc(d.suggest || "-") + "</td></tr>";
         }).join("") + "</tbody></table>";
     }
     mount.innerHTML = pageHead(row.title, row.subTitle + " · " + row.categoryName + " · " + row.questionCount + " 题 · 约 " + row.totalTime + " 分钟") +

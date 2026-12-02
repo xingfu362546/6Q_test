@@ -128,6 +128,16 @@
 - [x] T7F-7 海报 303×528、二维码抽屉 143×143 + #09C382
 - [x] T7F-8 新增注释 EX-212；清单增至 16 条；CHANGELOG / FEATURES / requirements 同步
 
+## 阶段 7·7 · 欣赏配置独立化（v2.4.0）
+
+- [x] T7G-1 后台「各维度指标结果」新增欣赏文案列（appreciate）
+- [x] T7G-2 取消 detail = appreciate 回填，两套文案分开
+- [x] T7G-3 移除 appreciateAlt 字段（两份 data.js、契约、后台）
+- [x] T7G-4 H5 欣赏改为单条：非卡点维度最高分，同分取索引小
+- [x] T7G-5 模板详情同步展示欣赏文案列
+- [x] T7G-6 注释 EX-054 / EX-211、清单、requirements、data-model、contracts、FEATURES 同步
+- [x] T7G-7 三档实测 + 后台保存回读
+
 ## 阶段 8 · 待需求方确认
 
 - [ ] T8-1 五维卡点文案（POWER_PAIN）定稿

@@ -38,6 +38,7 @@
       price: g.price,
       priceIos: g.price,
       testerCount: g.testCount || 0,
+      virtualTesters: g.virtualTesters != null ? g.virtualTesters : (g.testCount || 0),
       questionCount: g.questionCount,
       minutes: g.minutes,
       intro: g.intro,
@@ -219,20 +220,24 @@
   }
 
   /* ---------------- 扫码进入 ----------------
-     分流优先级：
-     1. 先落推荐关系（未登录也要先存，避免登录后丢失）
-     2. 未登录 → 去登录，登录成功后回到本页继续
-     3. 商品免费 → 自动生成免费订单 → 无感进入测评须知
-     4. 商品收费 → 进商品详情页，由用户自行下单
+     1. 未登录先去登录，回来再继续
+     2. 扫码只建立推荐关系（会员 + 商品，首次优先），建单不建立关系
+     3. price = 0：静默建 0 元单，进测评须知
+     4. price > 0：去测评首页，不进该测评、不建单、不购买
   */
   function renderEntry() {
     var goodsId = qs("goodsId") || qs("id") || "g-parent";
     var ref = qs("ref") || qs("uid") || "";
     var from = qs("from") || "poster";
     var g = G(D.byId(goodsId)) || goodsList()[0];
+    var isFree = Number(g.price) === 0;
 
-    // 1. 推荐关系先落库（含未登录场景）
-    var rf = E.saveReferral({ ref: ref, goodsId: g.goodsId, from: from, channel: "share_poster" });
+    var rf = ref ? E.saveReferral({
+      ref: ref,
+      goodsId: g.goodsId,
+      from: from,
+      channel: isFree ? "scan_free" : "scan_pay"
+    }) : E.referral(g.goodsId);
 
     var selfUrl = "entry.html?goodsId=" + encodeURIComponent(g.goodsId) + (ref ? "&ref=" + encodeURIComponent(ref) : "") + "&from=" + encodeURIComponent(from);
 
@@ -260,19 +265,15 @@
       return;
     }
 
-    // 3/4. 免费直进，收费去商品详情
-    var isFree = Number(g.price) === 0;
     if (isFree) {
-      var res = E.ensureFreeOrder(g, rf ? rf.ref : "");
-      step(res && res.created ? "已为你开通免费测评，正在进入…" : "已检测到有效订单，正在进入…", 750, function () {
-        var next = g.agedTag ? "pre-exam.html" : "quiz.html";
+      var res = E.ensureFreeOrder(g);
+      step(res && res.created ? "已为你开通免费测评，正在进入…" : "已检测到未完成的免费测评，正在进入…", 750, function () {
         go("notice.html?goodsId=" + encodeURIComponent(g.goodsId) +
-          "&templeteId=" + encodeURIComponent(g.templeteId) +
-          "&from=scan" + (rf && rf.ref ? "&ref=" + encodeURIComponent(rf.ref) : ""));
+          "&templeteId=" + encodeURIComponent(g.templeteId) + "&from=scan");
       });
     } else {
-      step("正在打开商品详情…", 650, function () {
-        go("detail.html?goodsId=" + encodeURIComponent(g.goodsId) + (rf && rf.ref ? "&ref=" + encodeURIComponent(rf.ref) : ""));
+      step("该测评为付费商品，正在返回测评首页…", 650, function () {
+        go("index.html");
       });
     }
     E.mountNotes("entry");
@@ -282,8 +283,6 @@
   function renderDetail() {
     var id = qs("goodsId") || qs("id") || "g-6q";
     var g = G(D.byId(id)) || goodsList()[0];
-    var ref = qs("ref") || "";
-    if (ref) E.saveReferral({ ref: ref, goodsId: g.goodsId, from: "detail" });
     var collected = E.isFavorite(g.goodsId);
     root.innerHTML = '<div class="detail-page"><div class="src-header"><div class="src-back" data-back></div><div class="src-header-title">测评详情</div><div class="src-header-other" id="detail-share"><div class="src-share-icon"></div>' + dot("detail-poster") + '</div></div>' +
       '<div class="detail-scroll"><div class="detail-img" style="background-image:url(' + esc(g.coverImage) + ')"></div>' +
@@ -302,11 +301,9 @@
     });
     document.getElementById("start").addEventListener("click", function () {
       var enterUrl = "notice.html?goodsId=" + encodeURIComponent(g.goodsId) +
-        "&templeteId=" + encodeURIComponent(g.templeteId) +
-        (ref ? "&ref=" + encodeURIComponent(ref) : "");
-      // 免费测评：直接开通订单并进入，不再走支付
+        "&templeteId=" + encodeURIComponent(g.templeteId);
       if (Number(g.price) === 0) {
-        var free = E.ensureFreeOrder(g, ref);
+        var free = E.ensureFreeOrder(g);
         if (free) E.toast(free.created ? "已为你开通免费测评" : "已为你打开测评");
         setTimeout(function () { go(enterUrl); }, 400);
         return;
@@ -440,6 +437,7 @@
         if (!r || !r.range) throw new Error("结果区间缺失");
         var record = makeRecord(g, r, ans);
         E.addRecord(record);
+        if (Number(g.price) === 0) E.attachReport(g.goodsId, record.id);
         sessionStorage.setItem("exam_last_record", record.id);
         go("result.html?record=" + encodeURIComponent(record.id) + "&templeteId=" + encodeURIComponent(g.templeteId));
       } catch (err) {
@@ -637,30 +635,19 @@
     var riskText = (painCopy && painCopy.riskText) || g.riskTip || "";
     if (!riskText && g.painCopy && g.painCopy[painKey]) riskText = g.painCopy[painKey].risk || "";
 
-    /* 这些力，值得欣赏（v2.2.1）
-       只展示 1 条：取排除核心卡点维度后分数最高的那个维度；
-       分数相同时取索引更小（维度配置顺序靠前）的那个，保证结果唯一且可复现。
-       阈值 8 分（满分 12 的 2/3）只用于判断「要不要换相对优势版措辞」，不影响取哪一条。 */
-    var appreciateMin = Math.round(maxPer * 2 / 3);
-    var best = null;
+    /* 欣赏：只展示 1 条。
+       取排除核心卡点维度后分数最高的那个；分数相同取索引更小。
+       文案取该维度「欣赏文案」，为空时不渲染。不做 8 分阈值、不做相对优势版、不展示小建议。 */
+    var appreciate = null;
     dims.forEach(function (d, i) {
       if (d.key === painKey) return;
       var cur = { key: d.key, name: d.name, score: rawScores[i] };
-      if (!best || cur.score > best.score) best = cur;
+      if (!appreciate || cur.score > appreciate.score) appreciate = cur;
     });
-    var useFallback = !!best && best.score < appreciateMin;
-    var appreciate = null;
-    if (best) {
-      var bestCopy = (g.dimCopy && g.dimCopy[best.key]) || null;
-      if (bestCopy) {
-        appreciate = {
-          key: best.key,
-          name: best.name,
-          score: best.score,
-          text: useFallback ? (bestCopy.appreciateAlt || bestCopy.appreciate || "") : (bestCopy.appreciate || "")
-        };
-        if (!appreciate.text) appreciate = null;
-      }
+    if (appreciate) {
+      var ac = (g.dimCopy && g.dimCopy[appreciate.key]) || null;
+      appreciate.text = ac ? (ac.appreciate || ac.detail || "") : "";
+      if (!appreciate.text) appreciate = null;
     }
 
     var recommend = [
@@ -679,7 +666,7 @@
       (g.showTotalScore ? '<span class="rb-total">总分：' + record.score + '分</span>' : "") + '</div>' +
       radarBlock(dims, rawScores, maxPer) +
       '<div class="rb-conclusion">亲爱的，你的测评结果显示：</div>' +
-      '<div class="rb-conclusion-line">你已经' + esc(stripPctPrefix(range.percentile || "超越 45% 的家长")) + '。</div>' +
+      (range.percentile ? '<div class="rb-conclusion-line">你已经' + esc(stripPctPrefix(range.percentile)) + '。</div>' : "") +
       (conclusionBase ? '<div class="rb-conclusion-line">' + esc(conclusionBase) + '</div>' : "") +
       '</div>' +
 
@@ -691,7 +678,7 @@
         '<div class="rb-risk-text">' + esc(riskText) + '</div></div>' : "") +
 
       (appreciate ? '<div class="rb-card rb-appreciate"><div class="rb-card-title">这些力，值得欣赏' + dot("rb-appreciate") + '</div>' +
-        '<div class="rb-appreciate-sub">' + (useFallback ? "这一次先看看你已经走在前面的一点。" : "除了要练的那一块，你身上也有已经长出来的力量。") + '</div>' +
+        '<div class="rb-appreciate-sub">除了要练的那一块，你身上也有已经长出来的力量。</div>' +
         '<div class="rb-app-item">' +
         '<div class="rb-app-head">【' + esc(appreciate.name) + '】（' + appreciate.score + '分）</div>' +
         '<div class="rb-app-text">' + esc(appreciate.text) + '</div>' +
@@ -780,7 +767,8 @@
     // 底部三层
     document.getElementById("rb-history").addEventListener("click", function () { go("history.html"); });
     document.getElementById("rb-again").addEventListener("click", function () {
-      go("notice.html?goodsId=" + encodeURIComponent(g.goodsId) + "&templeteId=" + encodeURIComponent(g.templeteId));
+      if (Number(g.price) === 0) E.ensureFreeOrder(g, { forceNew: true });
+      go("notice.html?goodsId=" + encodeURIComponent(g.goodsId) + "&templeteId=" + encodeURIComponent(g.templeteId) + "&from=retest");
     });
     var qrMask = document.getElementById("rb-qr-mask");
     document.getElementById("rb-cta").addEventListener("click", function () { qrMask.classList.add("is-open"); });
@@ -939,7 +927,16 @@
         }).join("") : '<div class="history-empty">暂时没有已完成的测评～</div>';
       }
       box.querySelectorAll("[data-report]").forEach(function (b) { b.addEventListener("click", function () { go("result.html?record=" + encodeURIComponent(b.getAttribute("data-report"))); }); });
-      box.querySelectorAll("[data-retest]").forEach(function (b) { b.addEventListener("click", function () { go("detail.html?goodsId=" + encodeURIComponent(b.getAttribute("data-retest"))); }); });
+      box.querySelectorAll("[data-retest]").forEach(function (b) { b.addEventListener("click", function () {
+        var gid = b.getAttribute("data-retest");
+        var goods = G(D.byId(gid));
+        if (goods && Number(goods.price) === 0) {
+          E.ensureFreeOrder(goods, { forceNew: true });
+          go("notice.html?goodsId=" + encodeURIComponent(gid) + "&templeteId=" + encodeURIComponent(goods.templeteId) + "&from=retest");
+          return;
+        }
+        go("detail.html?goodsId=" + encodeURIComponent(gid));
+      }); });
     }
     document.querySelectorAll("[data-finish]").forEach(function (b) {
       b.addEventListener("click", function () { showFinished = b.getAttribute("data-finish") === "1"; paint(); });
@@ -952,13 +949,14 @@
   function renderOrderConfirm() {
     var id = qs("goodsId") || "g-6q";
     var g = G(D.byId(id)) || goodsList()[0];
-    var ref = qs("ref") || (E.referral() && E.referral().ref) || "";
+    var rel = E.referral(g.goodsId);
+    var ref = (rel && rel.ref) || "";
     root.innerHTML = '<div class="order-page"><div class="order-header"><div class="order-back" data-back></div><div class="order-header-title">确认订单' + dot("orderConfirm") + '</div></div>' +
       '<div class="order-body"><div class="order-card"><div class="order-item"><div class="order-img" style="background-image:url(' + esc(g.coverImage) + ')"></div>' +
       '<div class="order-info"><div class="order-name">' + esc(g.title) + '</div><div class="order-price">' + money(g.price) + '</div></div><div class="order-num">x1</div></div></div>' +
       '<div class="order-card" style="margin-top:10px"><div class="order-row"><div class="order-label">商品价格</div><div class="order-muted">共1件商品</div><div class="order-money">' + money(g.price) + '</div></div>' +
       '<div class="order-row"><div class="order-label">总价</div><div class="order-money">' + money(g.price) + '</div></div></div></div>' +
-      (ref ? '<div class="order-ref">推荐人：' + esc(ref) + '（下单后计入推荐关系）</div>' : "") +
+      (ref ? '<div class="order-ref">推荐人：' + esc(ref) + '（沿用扫码时已建立的关系，本单不新建）</div>' : "") +
       '<div class="order-bottom"><div class="order-total"><span style="font-size:12px">￥</span>' + (g.price || 0).toFixed(2) + '</div><div class="order-submit" id="submit-order">提交订单</div></div></div>';
     document.getElementById("submit-order").addEventListener("click", function () {
       var order = E.addOrder({
@@ -1021,7 +1019,8 @@
 
   /* 海报二维码的扫码落地地址：带商品与推荐人，真实环境由 createShare 生成同结构链接 */
   function posterScanUrl(g) {
-    var ref = (E.referral() && E.referral().ref) || (E.user() && E.user().serialNo) || "";
+    var user = E.user();
+    var ref = (user && (user.serialNo || user.id)) || "";
     return "entry.html?goodsId=" + encodeURIComponent(g.goodsId) +
       (ref ? "&ref=" + encodeURIComponent(ref) : "") + "&from=poster";
   }
@@ -1065,11 +1064,11 @@
       '<div class="v2p">' +
       '<div class="v2p-avatar">' + esc(String(user.avatar || user.name || "6").slice(0, 1)) + '</div>' +
       '<div class="v2p-name">' + esc(user.name || "6Q 家长") + '·完成了他的育儿觉醒体验</div>' +
-      (band ? '<div class="v2p-badge">' + esc(band.badge) + '</div>' +
-        '<div class="v2p-quote">' + esc(band.quote) + '</div>' : '<div class="v2p-badge">' + esc(g.title) + '</div>') +
+      (band && band.badge ? '<div class="v2p-badge">' + esc(band.badge) + '</div>' : '<div class="v2p-badge">' + esc(g.title) + '</div>') +
+      (band && band.quote ? '<div class="v2p-quote">' + esc(band.quote) + '</div>' : '') +
       '<div class="v2p-radar">' + radarBlock(dims, values, maxPer) + '</div>' +
-      (band ? '<div class="v2p-percent">' + esc(band.percentile) + '</div>' : "") +
-      '<div class="v2p-credit">已有 ' + (g.testerCount || 0).toLocaleString("en-US") + ' 位父母完成测评，依托 6Q 20 年专业沉淀</div>' +
+      (band && band.percentile ? '<div class="v2p-percent">' + esc(band.percentile) + '</div>' : "") +
+      '<div class="v2p-credit">已有 ' + Number(g.virtualTesters || 0).toLocaleString("en-US") + ' 位父母完成测评，依托 6Q 20 年专业沉淀</div>' +
       '<div class="v2p-foot"><img class="v2p-qr" src="../assets/covers/v3/qr.svg" alt="二维码" />' +
       '<div class="v2p-foot-text">长按解锁你的亲子觉醒指数<br/><span style="opacity:.75">测评结果仅供参考，不作为诊断依据</span></div></div>' +
       '<div class="v2p-save" id="poster-save">保存至相册</div>' +
@@ -1168,7 +1167,7 @@
 
     ctx.fillStyle = "rgba(243,238,223,.62)";
     ctx.font = "22px " + sans;
-    wrapCenteredText(ctx, "🔥 已有 " + (g.testerCount || 0).toLocaleString("en-US") + " 位父母完成测评，依托 6Q 20 年专业沉淀", w / 2, 1150, w - 140, 38);
+    wrapCenteredText(ctx, "🔥 已有 " + Number(g.virtualTesters || 0).toLocaleString("en-US") + " 位父母完成测评，依托 6Q 20 年专业沉淀", w / 2, 1150, w - 140, 38);
 
     // 二维码
     ctx.fillStyle = "#fff";
