@@ -146,13 +146,14 @@
             <td class="text">报告里的风险预警、转化文案、导师二维码要能运营自己改，不能每次改文案都发版；三档的勋章、金句、超越百分比也要可配。</td>
             <td class="logic">
               1、档位表复用现有「测评模板结果」区间，<b>不新建表</b>，只加 <code>badge</code> / <code>quote</code> / <code>percentile</code> 三列。<br />
-              2、新增四个模板文本字段：<code>riskTip</code>、<code>ctaText</code>、<code>ctaSubText</code>、<code>ctaQrCode</code>。<br />
-              3、四个字段只在新版渲染，旧版整块不读；留空时 H5 整块隐藏，不出空卡片。<br />
+              2、新增三个模板文本字段：<code>ctaText</code>、<code>ctaSubText</code>、<code>ctaQrCode</code>。风险预警文案不在模板级配置，统一由「各维度指标结果」的 <code>riskText</code> 承载。<br />
+              3、三个字段只在新版渲染，旧版整块不读；留空时 H5 整块隐藏，不出空卡片。<br />
               4、保存校验：档位必须从 0 起、相邻连续不重叠、最高档覆盖总分；每维题目最高分之和必须等于「总分 ÷ 维数」。<br />
               5、校验不过只 toast 提示并阻止保存，不写脏数据。
             </td>
             <td class="api">
-              <span class="new">新增字段</span> <code>riskTip</code> <code>ctaText</code> <code>ctaSubText</code> <code>ctaQrCode</code><br />
+              <span class="new">新增字段</span> <code>ctaText</code> <code>ctaSubText</code> <code>ctaQrCode</code><br />
+              <span class="new">维度表新增</span> <code>riskText</code>（风险文案，按维度配置）<br />
               <span class="new">results[] 新增</span> <code>badge</code> <code>quote</code> <code>percentile</code><br />
               GET <code>exam/exam/templete/detail</code> / POST <code>create</code> / PUT <code>modify</code><br />
               GET <code>/exam/app/api/viewCheckResult</code> 下发 <code>templete.*</code> 与 <code>results[]</code><br />
@@ -356,14 +357,14 @@
             <td class="mod">结果报告</td>
             <td class="text">报告要有一块「您的孩子正在经历什么」，让家长意识到问题不解决的后果。</td>
             <td class="logic">
-              1、文案优先取模板 <code>riskTip</code>。<br />
-              2、<code>riskTip</code> 为空时回退到卡点文案里的 risk。<br />
+              1、文案只取命中卡点维度的 <code>riskText</code>。<br />
+              2、该维度 <code>riskText</code> 为空时回退到卡点文案里的 risk。<br />
               3、两者都为空则整块不渲染，不出现空卡片。<br />
               4、卡片标题固定「您的孩子正在经历什么？」。
             </td>
             <td class="api">
               GET <code>/exam/app/api/viewCheckResult</code><br />
-              读取 <span class="new">templete.riskTip</span>（同 EX-052）<br />
+              读取 <span class="new">templete.dimensionExplains[i].riskText</span>（同 EX-054）<br />
               <span class="keep">无需额外接口</span>
             </td>
             <td class="proto">

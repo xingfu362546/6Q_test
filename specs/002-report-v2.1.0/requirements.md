@@ -65,8 +65,8 @@
 **改动后逻辑**
 
 1. 档位表**复用现有「测评模板结果」**，不新建表；新增 `badge` / `quote` / `percentile` 三列。
-2. 新增四个模板文本字段：`riskTip`、`ctaText`、`ctaSubText`、`ctaQrCode`。
-3. 四个字段只在新版渲染；留空时 H5 整块隐藏，不出空卡片。
+2. 新增三个模板文本字段：`ctaText`、`ctaSubText`、`ctaQrCode`。风险预警文案**不在模板级配置**，统一由「各维度指标结果」的 `riskText` 承载（见 §3.1 / EX-054），避免同一段文案出现两个配置入口。
+3. 三个字段只在新版渲染；留空时 H5 整块隐藏，不出空卡片。
 4. 保存校验：
    - 档位必须从 `0` 开始；
    - 相邻档位 `min = 上一档 max + 1`，不允许空档或重叠；
@@ -153,12 +153,12 @@
 
 **改动后逻辑**
 
-1. 优先取模板 `riskTip`。
-2. `riskTip` 为空回退到卡点文案的 risk。
+1. 只取命中卡点维度的 `riskText`（`dimensionExplains[i].riskText`）。
+2. 该维度 `riskText` 为空时回退到卡点文案的 risk。
 3. 两者都为空则整块不渲染。
 4. 卡片标题固定「您的孩子正在经历什么？」。
 
-**接口**：读取 `templete.riskTip`（EX-052 字段）。
+**接口**：读取 `templete.dimensionExplains[i].riskText`（EX-054 维度字段）。
 
 **UI**：风险卡，左侧竖线强调。
 

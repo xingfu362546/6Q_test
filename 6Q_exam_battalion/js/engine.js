@@ -894,7 +894,7 @@
       faceImg: "../assets/covers/v3/6q.svg", examImg: "../assets/covers/v3/6q-wide.svg",
       titleImg: "../assets/covers/v3/poster-6q.svg", reportImg: "../assets/covers/v3/poster-6q.svg",
       examDescription: "", resultTitle: "", resultDemo: "", answerSummary: "",
-      resultLayout: 1, riskTip: "", ctaText: "", ctaSubText: "", ctaQrCode: "",
+      resultLayout: 1, ctaText: "", ctaSubText: "", ctaQrCode: "",
       posterCount: 128456, shareCopies: clone(D.shareCopyDefaults || []),
       showTotalScore: true, showDimensionalityImage: true, showDistributionImage: true, showHarmonyImage: true,
       questions: [q], results: clone(D.results), dimensionExplains: clone(D.dimExplains)
@@ -1066,7 +1066,6 @@
       var ctaBlock = v2
         ? '<div class="ex-section">新风控与转化文案 ' + dot("template-cta") + "</div>" +
           '<div class="ex-form-grid">' +
-          '<div class="ex-form-item ex-form-item--full"><label>风险提示（「孩子正在经历什么」）</label><textarea class="ex-textarea" data-draft="riskTip" rows="3" placeholder="仅新版结果页展示">' + esc(draft.riskTip || "") + "</textarea></div>" +
           '<div class="ex-form-item ex-form-item--full"><label>转化文案（「深度了解」）</label><textarea class="ex-textarea" data-draft="ctaText" rows="4" placeholder="仅新版结果页展示">' + esc(draft.ctaText || "") + "</textarea></div>" +
           '<div class="ex-form-item"><label>转化引导语</label><input class="ex-input" data-draft="ctaSubText" value="' + esc(draft.ctaSubText || "") + '" placeholder="如 添加导师微信" /></div>' +
           '<div class="ex-form-item"><label>导师二维码</label><input class="ex-input" data-draft="ctaQrCode" value="' + esc(draft.ctaQrCode || "") + '" placeholder="图片地址，原型用占位图" /></div>' +
@@ -1307,7 +1306,7 @@
       }).join("");
       var ctaDesc = isNew
         ? '<div class="ex-section">新风控与转化文案</div><div class="ex-desc">' +
-          descItem("风险提示", row.riskTip || "-", true) + descItem("转化文案", row.ctaText || "-", true) +
+          descItem("转化文案", row.ctaText || "-", true) +
           descItem("转化引导语", row.ctaSubText || "-") +
           descItem("导师二维码", row.ctaQrCode ? '<img class="ex-thumb" src="' + esc(row.ctaQrCode) + '" />' : "-") + "</div>"
         : '<div class="ex-section">新风控与转化文案</div><div class="ex-alert">旧版结果页不渲染这组字段。切到新版后再配置。</div>';

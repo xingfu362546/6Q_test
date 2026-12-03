@@ -149,14 +149,13 @@
           "EX-052", "template-cta", "",
           "新风控与转化文案",
           "v2.0.0 及以前：结果页的解读全部来自结果区间表与维度解读表，没有「风险提示」与「转化文案」概念，也没有导师二维码。图 2、图 3、图 6 里的风险预警与预约解读文案在旧数据结构里无处承载。",
-          "新增模板级文本字段 riskTip（孩子正在经历什么）、ctaText（深度了解）、ctaSubText（转化引导语）、ctaQrCode（导师二维码）。四个字段只在新版结果页渲染，旧版忽略。文案留空时前端整块隐藏，不出现空卡片。",
+          "新增模板级文本字段 ctaText（深度了解）、ctaSubText（转化引导语）、ctaQrCode（导师二维码）。三个字段只在新版结果页渲染，旧版忽略。文案留空时前端整块隐藏，不出现空卡片。风险预警文案不在此处配置，统一由「各维度指标结果」里每个维度的「风险文案」（riskText）承载。",
           [
-            row("风险提示", "多行文本", "否", "riskTip，对应「您的孩子正在经历什么」。", "new"),
             row("转化文案", "多行文本", "否", "ctaText，对应「如果您想深度了解」。", "new"),
             row("转化引导语", "输入", "否", "ctaSubText，底部主 CTA 副标题。", "new"),
             row("导师二维码", "图片", "否", "ctaQrCode，原型用占位图。", "new")
           ],
-          "GET exam/exam/templete/detail\nPOST exam/exam/templete/create\nPUT exam/exam/templete/modify\nGET exam/app/api/viewCheckResult（H5 读取 templete.riskTip / ctaText / ctaSubText / ctaQrCode）",
+          "GET exam/exam/templete/detail\nPOST exam/exam/templete/create\nPUT exam/exam/templete/modify\nGET exam/app/api/viewCheckResult（H5 读取 templete.ctaText / ctaSubText / ctaQrCode；风险文案读 dimensionExplains[i].riskText）",
           "模板表单 → 模板 → 商品 → H5 结果页：文案随模板下发；二维码弹窗不新增接口，图片直出。",
           { now: "现在的逻辑 · v2.1.0" }
         ),

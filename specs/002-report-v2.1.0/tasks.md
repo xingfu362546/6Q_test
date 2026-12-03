@@ -33,7 +33,7 @@
 - [x] T3-2 新增 `PARENT_QUESTIONS`(20) 与 `makeParentQuestions()`
 - [x] T3-3 新增 `PARENT_BANDS` 三档与 `POWER_PAIN` 五维卡点文案
 - [x] T3-4 `g-parent` 换 20 题 / 60 分 / 新版式字段
-- [x] T3-5 `G()` 透传 resultLayout / riskTip / ctaText / ctaSubText / ctaQrCode / painCopy
+- [x] T3-5 `G()` 透传 resultLayout / ctaText / ctaSubText / ctaQrCode / painCopy / dimCopy（风险文案随 dimCopy 下发，模板级不再有 riskTip）
 - [x] T3-6 `harmonyDims` 去掉六维硬编码，改为按记录动态生成
 - [x] T3-7 我的测评标题按维度数动态（6Q / 五维 / 和谐指数）
 

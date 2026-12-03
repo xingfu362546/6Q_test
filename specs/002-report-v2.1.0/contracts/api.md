@@ -63,7 +63,6 @@
 
       // 新增
       "resultLayout": 2,
-      "riskTip": "您和孩子正在严重消耗中……",
       "ctaText": "想知道这个育儿卡点是如何形成的？……",
       "ctaSubText": "添加导师微信，帮您把分数变成方向",
       "ctaQrCode": "https://cdn.example.com/qr/bzr.png",
@@ -113,7 +112,6 @@
 ```jsonc
 {
   "resultLayout": 2,
-  "riskTip": "……",
   "ctaText": "……",
   "ctaSubText": "……",
   "ctaQrCode": "……",

@@ -58,7 +58,6 @@
       showDistributionImage: g.showDist !== false,
       showHarmonyImage: g.showHarmony !== false,
       resultLayout: Number(g.resultLayout || 1),
-      riskTip: g.riskTip || "",
       ctaText: g.ctaText || "",
       ctaSubText: g.ctaSubText || "",
       ctaQrCode: g.ctaQrCode || "",
@@ -633,8 +632,8 @@
     var pain = painCopy
       ? { tip: painCopy.painTip, text: painCopy.painText }
       : ((g.painCopy && g.painCopy[painKey]) || null);
-    // 风险文案：维度配置优先，其次模板级 riskTip，最后回退卡点里的 risk
-    var riskText = (painCopy && painCopy.riskText) || g.riskTip || "";
+    // 风险文案：只取卡点维度的「风险文案」配置；未配则回退卡点里的 risk，两者都空则整块不渲染
+    var riskText = (painCopy && painCopy.riskText) || "";
     if (!riskText && g.painCopy && g.painCopy[painKey]) riskText = g.painCopy[painKey].risk || "";
 
     /* 欣赏：只展示 1 条。

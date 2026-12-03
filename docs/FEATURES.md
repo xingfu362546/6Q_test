@@ -1,4 +1,4 @@
-# 6Q 测评复刻 · 功能清单 v2.4.0
+# 6Q 测评复刻 · 功能清单 v2.4.1
 
 > 编号规则：`EX-0xx` 为后台，`EX-1xx` 为 H5；v2.1.0 新增后台 `EX-051`、H5 `EX-201` 起。
 > 编号即功能清单序号，也是页面注释里的 `req`。
@@ -89,7 +89,7 @@
 | 编号 | 功能 | 状态 | 原型 | 说明 |
 | --- | --- | --- | --- | --- |
 | EX-051 | 模板级结果页版式开关 | done | `replica.html?p=template-form&id=tpl-parent&tab=1&note=EX-051` | `resultLayout`：1 旧版 / 2 新版；默认 1；挂在模板，模板赋给商品后生效；新版下正态分布与和谐指数开关整行移除 |
-| EX-052 | 新风控与转化文案 | done | `replica.html?p=template-form&id=tpl-parent&tab=3&note=EX-052` | `riskTip` / `ctaText` / `ctaSubText` / `ctaQrCode`；档位表加 `badge` / `quote` / `percentile` |
+| EX-052 | 新风控与转化文案 | done | `replica.html?p=template-form&id=tpl-parent&tab=3&note=EX-052` | `ctaText` / `ctaSubText` / `ctaQrCode`；档位表加 `badge` / `quote` / `percentile`；风险预警文案不在模板级配置，见 EX-054 `riskText` |
 | EX-053 | 导出题目与选项原文 | partial | `replica.html?p=data&note=EX-053` | 题目列写题目原文、选项值写选项原文；明细来自本系统题目与答题记录；权限跟测评数据页；原型只做预览不产出文件 |
 | EX-054 | 各维度文案配置 | done | `replica.html?p=template-form&id=tpl-parent&tab=3&note=EX-054` | 各维度指标结果含卡点 / 风险 / 欣赏三段文案，按维度取索引为 0 的行；详细解读 / 建议留给旧版 |
 | EX-055 | 分享海报与朋友圈文案 | done | `replica.html?p=template-form&id=tpl-parent&tab=3&note=EX-055` | `posterCount`（默认 128,456）+ `shareCopies[]` 三条文案；新版结果页生效 |
@@ -101,7 +101,7 @@
 | EX-201 | 报告头与测评日期 | done | `result.html?record=demo-mid&goodsId=g-parent&note=EX-201` | 大标题 + 测评日期；计分规则按钮本轮隐藏 |
 | EX-202 | 档位结论与超越百分比 | done | `record=demo-low / demo-mid / demo-high` | 三档唯一勋章与金句；百分比固定 15% / 45% / 95% |
 | EX-203 | 核心卡点 | done | `record=demo-mid`（情感链接力）、`demo-low`（边界松弛力） | 最低分维度；同分取索引更小 |
-| EX-204 | 风险提示 | done | `record=demo-mid` | 取 `riskTip`，为空回退卡点 risk，再空整块隐藏 |
+| EX-204 | 风险提示 | done | `record=demo-mid` | 取命中卡点维度的 `riskText`，为空回退卡点 risk，再空整块隐藏 |
 | EX-205 | 深度了解与底部预约 CTA | done | `record=demo-mid` | 呼吸动画主 CTA「预约导师 1v1 解读」→ 二维码抽屉；下方历史 / 再答 |
 | EX-206 | 觉醒海报（深绿金 9:16） | done | `record=demo-high` → 报告头分享 | 勋章 / 金句 / 金色雷达 / 百分比 / 背书 / 二维码；导出 810×1440 |
 | EX-207 | 海报雷达取数规则 | done | `record=demo-mid&note=EX-207` | dims → 每维上限还原原始分 → 标注 `(N分)`；无记录用 8 分示意 |

@@ -282,12 +282,12 @@
         note(
           "EX-204", "rb-risk", "孩子正在经历什么",
           "v2.0.0 结果页：没有任何风险预警模块，解读全部是中性描述。",
-          "v2.1.0 新增风险预警卡，文案取模板字段 riskTip。模板未配时回退到卡点文案里的 risk，两者都为空则整块不渲染，不出现空卡片。",
+          "v2.1.0 新增风险预警卡，文案只取「各维度指标结果」里命中卡点维度配置的「风险文案」（riskText）。该维度未配时回退到卡点文案里的 risk，两者都为空则整块不渲染，不出现空卡片。",
           [
-            row("风险提示", "多行文本", "否", "模板 riskTip，为空回退卡点 risk。", "new"),
+            row("风险文案", "多行文本", "否", "维度级 riskText（dimensionExplains[i].riskText），按卡点维度取。", "new"),
             row("卡片标题", "文本", "否", "固定「您的孩子正在经历什么？」。", "new")
           ],
-          "GET /exam/app/api/viewCheckResult（templete.riskTip）",
+          "GET /exam/app/api/viewCheckResult（templete.dimensionExplains[i].riskText）",
           "模板配置 → viewCheckResult → 风险卡。",
           { now: "现在的逻辑 · v2.1.0" }
         ),
