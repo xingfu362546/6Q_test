@@ -5,7 +5,7 @@
         欣赏内块 #FFF0F1，CTA #FF9E4D，历史 #8393C9。
 */
 .rb-page {
-  padding-bottom: 148px;
+  padding-bottom: 196px;
   background: #F8F8F8;
   font-family: "PingFang SC", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
   color: #221F20;
@@ -244,6 +244,15 @@
   background: #fff;
   box-shadow: 0 -6px 16px rgba(0, 0, 0, .05);
 }
+.rb-poster-entry {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; height: 34px; margin-bottom: 8px;
+  border: 1px solid #F6D7A8; border-radius: 18px;
+  background: linear-gradient(90deg, #FFF6E7, #FFE9EC);
+  color: #B4562A; font-size: 13px; font-weight: 500; letter-spacing: .3px;
+  cursor: pointer;
+}
+.rb-poster-entry-icon { font-size: 14px; }
 .rb-cta {
   position: relative;
   display: flex; align-items: center; justify-content: center;
@@ -306,13 +315,14 @@
   .rb-cta { animation: none; }
 }
 
-/* ===== 分享海报（303×528，对照设计稿） ===== */
+/* ===== 分享海报（303×528，v2.4 五要素） ===== */
+.src-poster-card.v2card { width: 303px; }
 .src-poster-img.v2 { width: 303px; height: 528px; border-radius: 8px; background: #0E1F1B; }
 .v2p {
   position: relative;
   box-sizing: border-box;
   width: 100%; height: 100%;
-  padding: 16px 12px 0;
+  padding: 14px 12px 10px;
   background: linear-gradient(168deg, #14342C 0%, #0E1F1B 46%, #091512 100%);
   color: #fff;
   display: flex;
@@ -320,76 +330,119 @@
   align-items: center;
 }
 .v2p-avatar {
-  width: 50px; height: 50px;
+  width: 46px; height: 46px;
+  flex: 0 0 46px;
   margin: 0 auto;
   border-radius: 50%;
-  background: #2A4A3F center / cover no-repeat;
-  border: 1px solid rgba(255, 250, 191, .5);
-  display: grid; place-items: center;
-  font-size: 20px; color: #FFFABF;
+  overflow: hidden;
+  background: #2A4A3F;
+  border: 1px solid rgba(255, 250, 191, .55);
 }
-.v2p-name { margin-top: 8px; font-size: 11px; line-height: 16px; color: #fff; text-align: center; }
+.src-poster-img.v2 .v2p-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v2p-name { margin-top: 6px; font-size: 14px; line-height: 18px; font-weight: 600; color: #fff; text-align: center; }
+.v2p-referrer { margin-top: 1px; font-size: 10px; line-height: 14px; color: rgba(255, 255, 255, .68); text-align: center; }
+.v2p-medal-row {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  width: 100%; margin-top: 6px;
+}
+.v2p-medal { width: 24px; height: 24px; flex: 0 0 24px; }
 .v2p-badge {
-  margin-top: 8px;
-  font-size: 20px;
-  font-weight: 500;
-  line-height: 26px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 25px;
   color: #FFFABF;
   text-align: center;
-  letter-spacing: .5px;
+  letter-spacing: .3px;
 }
 .v2p-quote {
-  margin-top: 4px;
-  padding: 0 8px;
-  max-height: 37px;
+  margin-top: 2px;
+  padding: 0 6px;
+  max-height: 36px;
   overflow: hidden;
   font-size: 11px;
   line-height: 18px;
   color: rgba(255, 255, 255, .84);
   text-align: center;
 }
-.v2p-radar { position: relative; width: 100%; height: 196px; margin-top: 4px; }
-.v2p-radar .rb-radar { top: 40px; width: 133px; height: 126px; margin-left: -66px; }
-.v2p-radar .rb-radar-label { width: 62px; line-height: 17px; }
-.v2p-radar .rb-radar-label b { font-size: 12px; font-weight: 500; color: #FFE8BE; }
-.v2p-radar .rb-radar-label i { font-size: 12px; color: #fff; }
-.v2p-radar .rb-radar-label--top { margin-left: -31px; top: 22px; }
-.v2p-radar .rb-radar-label--lt { left: 6px; top: 73px; }
-.v2p-radar .rb-radar-label--rt { right: 6px; top: 73px; }
-.v2p-radar .rb-radar-label--lb { left: 44px; top: 168px; }
-.v2p-radar .rb-radar-label--rb { right: 44px; top: 168px; }
+.v2p-radar { position: relative; width: 100%; height: 176px; margin-top: 2px; }
+.v2p-radar .rb-radar { top: 20px; width: 104px; height: 99px; margin-left: -52px; }
+.v2p-radar .rb-radar-label { width: 56px; line-height: 15px; }
+.v2p-radar .rb-radar-label b { font-size: 11px; font-weight: 500; color: #FFE8BE; }
+.v2p-radar .rb-radar-label i { font-size: 11px; color: #fff; }
+.v2p-radar .rb-radar-label--top { margin-left: -28px; top: 4px; }
+.v2p-radar .rb-radar-label--lt { left: 2px; top: 54px; }
+.v2p-radar .rb-radar-label--rt { right: 2px; top: 54px; }
+.v2p-radar .rb-radar-label--lb { left: 38px; top: 122px; }
+.v2p-radar .rb-radar-label--rb { right: 38px; top: 122px; }
 .v2p-percent {
-  display: flex; align-items: center; justify-content: center; gap: 4px;
-  font-size: 20px; font-weight: 500; line-height: 26px; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 500; line-height: 22px; color: #fff;
 }
-.v2p-percent::before { content: "🔥"; font-size: 13px; }
-.v2p-credit { margin-top: 4px; font-size: 11px; line-height: 16px; color: rgba(255, 255, 255, .9); text-align: left; width: 100%; }
+.v2p-credit { margin-top: 3px; padding: 0 6px; font-size: 11px; line-height: 16px; color: rgba(255, 255, 255, .9); text-align: center; }
 .v2p-foot {
-  display: flex; align-items: center; gap: 12px;
+  display: flex; align-items: center; gap: 10px;
   width: 100%;
   margin-top: auto;
-  padding: 8px 0 0;
+  padding: 4px 2px 0;
   text-align: left;
 }
-.v2p-qr { width: 70px; height: 70px; border-radius: 4px; background: #FFF4ED; padding: 4px; }
+.v2p-foot-text { flex: 1; font-size: 11px; line-height: 17px; color: rgba(255, 255, 255, .9); }
+.v2p-foot-text span { font-size: 9px; color: rgba(255, 255, 255, .55); }
+.v2p-qr { width: 62px; height: 62px; border-radius: 5px; background: #FFF4ED; padding: 3px; }
 /* 海报容器里的全局 img 规则会覆盖上面的尺寸，这里按更高特异性固定二维码 */
 .src-poster-img.v2 .v2p-qr {
-  flex: 0 0 70px;
-  width: 70px;
-  height: 70px;
-  padding: 4px;
+  flex: 0 0 62px;
+  width: 62px;
+  height: 62px;
+  padding: 3px;
   object-fit: contain;
 }
-.v2p-foot-text { font-size: 11px; line-height: 18px; color: rgba(255, 255, 255, .9); }
 .v2p-save {
-  margin: 10px auto 0;
-  width: 100%; height: 48px;
-  border: 0; border-radius: 24px;
+  display: block;
+  margin: 12px auto 0;
+  width: 303px; height: 44px;
+  border: 0; border-radius: 22px;
   background: #E54175;
-  color: #fff; font-size: 16px; font-weight: 500;
-  line-height: 48px; text-align: center;
+  color: #fff; font-size: 15px; font-weight: 500;
+  line-height: 44px; text-align: center;
+  cursor: pointer;
 }
-.src-poster-close { margin-top: 14px; text-align: center; color: #fff; font-size: 14px; font-weight: 500; }
+.src-poster-close { margin-top: 12px; text-align: center; color: #fff; font-size: 14px; font-weight: 500; }
+
+/* ===== 保存后：复制朋友圈文案（v2.4） ===== */
+.rb-copy-mask {
+  position: fixed; inset: 0; z-index: 170;
+  display: none; align-items: flex-end; justify-content: center;
+  background: rgba(0, 0, 0, .52);
+}
+.rb-copy-mask.is-open { display: flex; }
+.rb-copy {
+  box-sizing: border-box;
+  width: 100%; max-width: 430px;
+  max-height: 86vh; overflow: auto;
+  padding: 22px 16px calc(18px + env(safe-area-inset-bottom, 0));
+  border-radius: 12px 12px 0 0;
+  background: #fff;
+  animation: rbSlideUp .24s ease;
+}
+.rb-copy-title { margin-bottom: 14px; font-size: 16px; font-weight: 600; line-height: 23px; color: #392D2B; text-align: center; }
+.rb-copy-list { display: flex; flex-direction: column; gap: 10px; }
+.rb-copy-item { padding: 12px; border: 1px solid #FFE3D6; border-radius: 10px; background: #FFF7F3; }
+.rb-copy-label { font-size: 12px; font-weight: 600; color: #E54175; }
+.rb-copy-text { margin: 6px 0 10px; font-size: 13px; line-height: 1.75; color: #392D2B; user-select: text; }
+.rb-copy-btn {
+  width: 100%; height: 36px;
+  border: 0; border-radius: 18px;
+  background: #E54175; color: #fff;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+}
+.rb-copy-btn.is-done { background: #09C382; }
+.rb-copy-done {
+  width: 100%; height: 42px; margin-top: 14px;
+  border: 1px solid #E7DDE0; border-radius: 21px;
+  background: #fff; color: #57484C;
+  font-size: 14px; cursor: pointer;
+}
 
 /* 海报弹窗 · 模拟扫码（原型用，真实环境由二维码承载） */
 .src-poster-scan {

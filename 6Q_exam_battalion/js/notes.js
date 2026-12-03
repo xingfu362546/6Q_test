@@ -176,6 +176,22 @@
           "GET exam/exam/templete/detail\nPOST exam/exam/templete/create\nPUT exam/exam/templete/modify\nGET exam/app/api/viewCheckResult（weiduExplainList[] 携带 painText / riskText / appreciate / detail / suggest）",
           "维度管理 → 模板表单各维度指标结果 → 模板 → H5 报告：卡点取最低维、风险同维度、欣赏取非卡点里最高分维度。",
           { now: "现在的逻辑 · v2.4" }
+        ),
+        note(
+          "EX-055", "template-poster", "",
+          "分享海报与朋友圈文案",
+          "v2.3 及以前：海报的参与人数取模板 virtualTesters，头像只画昵称首字，二维码是同一张占位图；保存后只 toast「海报已生成」，没有朋友圈文案，用户要自己组织文字。",
+          "v2.4 按《6Q亲子养育能力测评开发交付规格书 v2.4》第四章补齐晒圈 SOP：\n1、模板新增 posterCount（海报参与人数，默认 128,456）与 shareCopies（三条朋友圈文案）；\n2、H5 海报五要素：微信头像 + 昵称 + 打卡第 X 天 · 觉醒推荐人、金色勋章 + 档位称号、觉醒金句、已有 N 位父母完成测评背书、右下角 UID 带参二维码；\n3、保存海报后弹窗展示三条文案，一键复制；\n4、勋章与金句仍取档位表，不重复新增字段；\n5、参与人数只影响海报背书，不改列表里的虚拟测试人数。",
+          [
+            row("海报参与人数", "数字", "否", "posterCount，默认 128456。", "new"),
+            row("文案 1 笃定松弛版", "多行文本", "否", "shareCopies[0]，保存海报后展示。", "new"),
+            row("文案 2 成长觉察版", "多行文本", "否", "shareCopies[1]。", "new"),
+            row("文案 3 科学沟通版", "多行文本", "否", "shareCopies[2]。", "new"),
+            row("文案标题", "输入", "否", "每条文案可编辑标题与正文。", "new")
+          ],
+          "GET exam/exam/templete/detail\nPOST exam/exam/templete/create\nPUT exam/exam/templete/modify\nGET exam/app/api/viewCheckResult（templete.posterCount / shareCopies[]）\nPOST /security/api/user/share/center/createShare（真实环境生成 UID 二维码）",
+          "模板表单 → 模板 → 商品 → H5 海报：参与人数与三条文案随模板下发；保存后由前端弹窗复制。",
+          { now: "现在的逻辑 · v2.4" }
         )
       ]
     },

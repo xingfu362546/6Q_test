@@ -204,6 +204,30 @@
     }
   ];
 
+  /* v2.4 晒圈 SOP：保存海报后的朋友圈配套文案矩阵。
+     三条文案均为规格书原文，按称号版本区分，用户可任选一条复制。 */
+  var SHARE_COPIES = [
+    {
+      id: "copy-1",
+      label: "笃定松弛版",
+      text: "爱是本能，会爱是本领。做了一次 6Q 亲子沟通测评，才发现自己原来是『温柔笃定的觉醒妈妈』。少一点控制，多一点松弛，与各位妈妈共勉！👇"
+    },
+    {
+      id: "copy-2",
+      label: "成长觉察版",
+      text: "育儿先育己，所有的焦虑其实都是在等待一个觉醒的自己。今天测了一下自己的亲子状况，测出是『向光生长的成长妈妈』，懂得看见比一味付出更重要。"
+    },
+    {
+      id: "copy-3",
+      label: "科学沟通版",
+      text: "一直觉得爱孩子就够了，今天做完测评才知道，懂爱是一门需要学习的科学。今天点亮了『深情懂爱的学习妈妈』勋章，做更好的自己！"
+    }
+  ];
+
+  /* v2.4 海报背书固定口径：已有 128,456 位父母完成测评，依托 6Q 20 年专业沉淀。
+     真实环境取模板配置，缺省用规格书定稿值。 */
+  var POSTER_COUNT_DEFAULT = 128456;
+
   var GOODS = [
     {
       id: "g-6q", key: "6q", name: "6Q 全维测评", subTitle: "看见你的六种力量",
@@ -235,6 +259,8 @@
       id: "g-parent", key: "parent", name: "高EQ父母 · 亲子养育能力测评", subTitle: "先看见关系，再谈方法",
       category: "亲子关系", categoryId: "c-parent", cover: COVER + "parent.svg", poster: COVER + "poster-parent.svg",
       price: 199, testCount: 15230, questionCount: 20, minutes: 10, scoreTotal: 60,
+      agedTag: false,
+      posterCount: 128456, shareCopies: SHARE_COPIES,
       tags: ["适合 3-18 岁父母", "五力雷达", "约 10 分钟"],
       intro: "从情感链接力、走心沟通力、边界松弛力、赋能托底力、自我觉察力五个维度，看看你和孩子的关系现在走到了哪里。",
       forWho: "想改善亲子沟通、找到关系卡点的父母。",
@@ -256,6 +282,8 @@
       id: "g-free", key: "free", name: "亲子养育能力快测 · 限时免费", subTitle: "3 分钟看见你的育儿卡点",
       category: "亲子关系", categoryId: "c-parent", cover: COVER + "parent.svg", poster: COVER + "poster-parent.svg",
       price: 0, testCount: 8620, questionCount: 20, minutes: 5, scoreTotal: 60,
+      agedTag: false,
+      posterCount: 128456, shareCopies: SHARE_COPIES,
       tags: ["限时免费", "五力雷达", "约 5 分钟"],
       intro: "同样 20 题、五力计分，限时免费开放。适合先体验一次再做完整版。",
       forWho: "第一次接触 6Q 亲子测评、想先免费体验的父母。",
@@ -324,6 +352,8 @@
     subjects: SUBJECTS,
     results: RESULTS,
     overall: OVERALL,
+    shareCopies: SHARE_COPIES,
+    posterCountDefault: POSTER_COUNT_DEFAULT,
     byId: function (id) {
       return GOODS.filter(function (g) { return g.id === id || g.key === id; })[0] || null;
     },

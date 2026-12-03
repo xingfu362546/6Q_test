@@ -281,6 +281,22 @@
     }
   ];
 
+  /* v2.4 晒圈 SOP：保存海报后的一键复制朋友圈文案，模板级可编辑 */
+  var SHARE_COPIES = [
+    {
+      id: "copy-1", label: "笃定松弛版",
+      text: "爱是本能，会爱是本领。做了一次 6Q 亲子沟通测评，才发现自己原来是『温柔笃定的觉醒妈妈』。少一点控制，多一点松弛，与各位妈妈共勉！👇"
+    },
+    {
+      id: "copy-2", label: "成长觉察版",
+      text: "育儿先育己，所有的焦虑其实都是在等待一个觉醒的自己。今天测了一下自己的亲子状况，测出是『向光生长的成长妈妈』，懂得看见比一味付出更重要。"
+    },
+    {
+      id: "copy-3", label: "科学沟通版",
+      text: "一直觉得爱孩子就够了，今天做完测评才知道，懂爱是一门需要学习的科学。今天点亮了『深情懂爱的学习妈妈』勋章，做更好的自己！"
+    }
+  ];
+
   /* 各维度指标结果（索引为 0 的那一行）承载三段文案：卡点 / 风险 / 欣赏。
      前端按维度 key 读取，不再写死在页面里。 */
   var POWER_DIM_EXPLAINS = [
@@ -573,6 +589,8 @@
       ctaText: "想知道这个育儿卡点是如何形成的？为什么“道理都懂，面对孩子还是忍不住火大”？1 对 1 测评深度解读，帮您把测评结果转化为一份可落地的《家庭育儿改善清单》。",
       ctaSubText: "添加导师微信，帮您把分数变成方向",
       ctaQrCode: COVER + "qr.svg",
+      posterCount: 128456,
+      shareCopies: SHARE_COPIES,
       showTotalScore: true,
       showDimensionalityImage: true,
       showDistributionImage: false,
@@ -915,7 +933,8 @@
     questions: QUESTIONS,
     results: RESULTS,
     dimExplains: DIM_EXPLAINS,
-    dimRows: DIM_ROWS
+    dimRows: DIM_ROWS,
+    shareCopyDefaults: SHARE_COPIES
   };
 
   try {
